@@ -1325,7 +1325,7 @@ function netUI(){const N=NET,B='<button type="button" class="btn';let h='<div cl
    '<p class="note">🔒 Players connect directly to each other. No account, and the game records nothing: no player data, no IP addresses. Players in the same room are linked device to device for the time of the game.</p><p class="note">Online play needs the game opened on its own web address. It does not work inside a preview.</p>';}
  else if(!N.ready||!N.lob)h+='<p class="note">Connecting…</p>'+B+'" data-a="nleave">Cancel</button>';
  else{const L0=N.lob,host=N.role==='h',bat=L0.ty==='battle',pick='<small>'+(bat?'Battle arena':'Race track')+'</small><b>'+TRACKS[L0.ti].n+'</b>';
-  h+='<p class="note" style="text-align:center">Room code</p><div class="big" style="letter-spacing:.25em;font-size:38px">'+esc(N.code)+'</div><div class="row">'+B+' s" data-a="nshare" style="flex:1">Share invite</button>'+B+' s" data-a="nkart" style="flex:1">My kart</button></div>'+
+  h+='<p class="note" style="text-align:center">Room code</p><div class="big" style="letter-spacing:.25em;font-size:38px">'+esc(N.code)+'</div>'+B+' s" data-a="nkart">My kart</button>'+
    '<ol class="list">'+L0.pl.map((q,i)=>'<li class="'+(q.p===N.pid?'me':'')+'"><span class="pos">'+(i+1)+'</span><img alt="" src="'+snap(cfgOf(q.s),true)+'"><span>'+esc(q.n)+'</span><span class="g">'+(q.p===0?'HOST':'')+'</span><span class="pt"></span></li>').join('')+'</ol>'+
    '<p class="note">'+L0.pl.length+'/8 players · bots take the other seats</p>'+
    (host?B+' s" data-a="nmode">Mode: '+(bat?'Battle':'Race')+' · tap to change</button><div class="pick">'+B+' s" data-a="ntrk" data-v="-1" aria-label="Previous">◀</button><span>'+pick+'</span>'+B+' s" data-a="ntrk" data-v="1" aria-label="Next">▶</button></div>'+B+' go" data-a="nstart">Start</button><p class="note">Keep this page open and on screen: your device runs the game for everyone.</p>'
@@ -1337,7 +1337,6 @@ function netAct(a,v){const N=NET,L0=N&&N.role==='h'&&N.ready?N.lob:null;
  else if(a==='nmode'||a==='ntrk'){if(L0&&!race){if(a==='nmode')L0.ty=L0.ty==='race'?'battle':'race';const list=TRACKS.map((q,i)=>i).filter(i=>!!TRACKS[i].arena===(L0.ty==='battle')),k=list.indexOf(L0.ti);L0.ti=a==='nmode'||k<0?list[0]:list[(k+ +v+list.length)%list.length];netLobSync();}}
  else if(a==='nkart'){if(N){pending={a:'net'};renderSetup();}}else if(a==='nstart')netStart();
  else if(a==='nlob'){if(N&&N.role==='h'){race=null;if(engG)engG.gain.value=0;music('menu');netLobSync();netUI();}}
- else if(a==='nshare'){if(N){const url=location.origin+location.pathname+'?room='+N.code,tx='Join my Rotti Kart room: '+N.code;if(navigator.share)navigator.share({title:'Rotti Kart',text:tx,url}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(tx+' '+url).then(()=>toast('Invite copied'),()=>toast(N.code));else toast(N.code);}}
  else return false;return true;}
 
 const KM={ArrowLeft:'l',a:'l',q:'l',ArrowRight:'r',d:'r',ArrowDown:'b',s:'b',Shift:'b',x:'k',c:'k',' ':'i',Enter:'i'};
