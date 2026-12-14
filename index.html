@@ -1124,10 +1124,10 @@ function endReplay(){if(!race||race.state!=='replay')return;race.state='over';sh
 function histAt(f,i){const R=race,n=racers.length,f0=Math.max(0,Math.min(R.hf-1,Math.floor(f))),f1=Math.min(R.hf-1,f0+1),u=f-f0,a=(f0*n+i)*8,b=(f1*n+i)*8,H=R.hist,L=(k)=>H[a+k]+(H[b+k]-H[a+k])*u,fl=H[a+7];
  return {x:L(0),y:L(1),z:L(2),a:H[a+3]+wrap(H[b+3]-H[a+3])*u,pit:H[a+4]+(Math.abs(H[b+4]-H[a+4])<2?(H[b+4]-H[a+4])*u:0),ly:H[a+5],spin:H[a+6],fl};}
 function stepReplay(dt){
- const R=race,rp=R.rp,c=rp.clips[rp.ci];R.t+=dt;if(trk.arena)moversUpd(R.t);
+ const R=race,rp=R.rp,c=rp.clips[rp.ci];R.t+=dt;FRAMEN++;if(trk.arena)moversUpd(R.t);
  rp.f+=dt*20*(Math.abs(rp.f-c.ef)<8?.35:.8);
  if(rp.f>=c.f1){rp.ci++;if(rp.ci>=rp.clips.length){endReplay();return;}rp.f=rp.clips[rp.ci].f0;}
- const cl=rp.clips[rp.ci],live=racers,fake=live.map((r,i)=>{const h=histAt(rp.f,i),fl=h.fl;return {ro:r.ro,isP:false,name:r.name,x:h.x,y:h.y,z:h.z,rx:h.x,ry:h.y,rz:h.z,a:h.a,ya:h.a,ly:h.ly,pit:h.pit,roll:0,stv:0,wrot:R.t*9,spin:h.spin,sp:60,boost:fl&1,big:fl&2?5:0,tiny:fl&4?1:0,ghostT:fl&8?1:0,dead:!!(fl&16),inLoop:!!(fl&32),shield:fl&64?1:0,lock:fl&128?1:0,lives:0,drift:0,air:false,idx:0};});
+ const cl=rp.clips[rp.ci],live=racers,fake=live.map((r,i)=>{const h=histAt(rp.f,i),h2=histAt(rp.f+1,i),fl=h.fl,st=fl&32?0:Math.max(-1,Math.min(1,wrap(h2.a-h.a)*7));r.rpS=(r.rpS||0)+(st-(r.rpS||0))*.2;return {ro:r.ro,isP:false,name:r.name,an:r.rpA||(r.rpA={hy:0,hp:0,hr:0,bp:0,br:0,ep:0,ph:i*1.7,o:{hy:0,hp:0,hr:0,bp:0,br:0,bob:0,ep:0}}),kpc:r.rpK||(r.rpK={}),x:h.x,y:h.y,z:h.z,rx:h.x,ry:h.y,rz:h.z,a:h.a,ya:h.a,ly:h.ly,pit:h.pit,roll:0,stv:r.rpS,wrot:R.t*9,spin:h.spin,sp:Math.min(110,Math.hypot(h2.x-h.x,h2.y-h.y)*20),boost:fl&1,big:fl&2?5:0,tiny:fl&4?1:0,ghostT:fl&8?1:0,dead:!!(fl&16),inLoop:!!(fl&32),shield:fl&64?1:0,lock:fl&128?1:0,lives:0,drift:0,air:false,idx:0};});
  const S=fake[cl.i],e0=histAt(cl.ef,cl.i),pr=(rp.f-cl.f0)/Math.max(1,cl.f1-cl.f0);let e;
  if(cl.cam===0){const ph=cl.ph+pr*1.7;e=[S.x+Math.cos(ph)*21,S.y+Math.sin(ph)*21,S.z+6.5];}
  else if(cl.cam===1){e=[e0.x-Math.sin(e0.a)*24+Math.cos(e0.a)*10,e0.y+Math.cos(e0.a)*24+Math.sin(e0.a)*10,e0.z+9];}
