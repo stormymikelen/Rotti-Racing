@@ -1,0 +1,56 @@
+name: Build Android APK
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'android/**', '.github/workflows/apk.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      # The signing key never lives in the repository. It comes from the
+      # APK_KEYSTORE_B64 / APK_KEYSTORE_PASS secrets when they are set;
+      # otherwise one is generated once and kept in the private Actions cache.
+      - uses: actions/cache@v4
+        with:
+          path: signing
+          key: apk-signing-key-v1
+      - name: Signing key
+        env:
+          KS_B64: ${{ secrets.APK_KEYSTORE_B64 }}
+          KS_SECRET_PASS: ${{ secrets.APK_KEYSTORE_PASS }}
+        run: |
+          mkdir -p signing
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > signing/key.jks
+            echo "$KS_SECRET_PASS" > signing/pass
+          elif [ ! -f signing/key.jks ]; then
+            openssl rand -hex 16 > signing/pass
+            keytool -genkeypair -keystore signing/key.jks -storepass "$(cat signing/pass)" \
+              -keypass "$(cat signing/pass)" -alias rottikart -keyalg RSA -keysize 2048 \
+              -validity 10000 -dname "CN=Rotti Kart"
+          fi
+      - name: Build
+        run: KEYSTORE=signing/key.jks KS_PASS="$(cat signing/pass)" android/build.sh "${{ github.run_number }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RottiKart-apk
+          path: RottiKart.apk
+      - name: Publish to the "apk-latest" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view apk-latest >/dev/null 2>&1; then
+            gh release upload apk-latest RottiKart.apk --clobber
+          else
+            gh release create apk-latest RottiKart.apk --target "$GITHUB_SHA" \
+              --title "Rotti Kart for Android" \
+              --notes "Latest Android build of Rotti Kart, rebuilt automatically from index.html. Download RottiKart.apk and open it on your phone."
+          fi
