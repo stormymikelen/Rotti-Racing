@@ -1106,7 +1106,7 @@ function step(dt){
  const near=(o,r,d)=>Math.abs(o.x-r.x)<d&&Math.abs(o.y-r.y)<d&&Math.abs(o.z-r.z)<5;
  if(run)for(const r of racers){
   if(r.dead)continue;
-  for(const b of trk.boxes)if(b.t<=0&&!r.item&&r.roul<=0&&near(b,r,5)){b.t=3;r.roul=1.2;if(r.isP)beep(600,.1);}
+  for(const b of trk.boxes)if(b.t<=0&&!r.item&&r.roul<=0&&near(b,r,5)){b.t=1.2;r.roul=1.2;if(r.isP)beep(600,.1);}
   for(const c of trk.coins)if(c.t<=0&&(near(c,r,4.5)||(r.mag>0&&Math.abs(c.x-r.x)<40&&Math.abs(c.y-r.y)<40&&Math.abs(c.z-r.z)<9))){c.t=8;r.coins=Math.min(10,r.coins+1);r.bank++;if(r.isP)beep(1300,.08,'square',.04,500);}
   for(const p of trk.pads){let d=Math.abs(r.idx-p.idx);d=Math.min(d,N-d);if(d<3&&Math.abs(r.lat-p.lat)<8&&r.boost<.7&&!r.air){r.boost=.9;if(r.isP)beep(300,.3,'sawtooth',.05,600);}}
   for(let k=R.rugs.length-1;k>=0;k--){const g=R.rugs[k];if(g.arm<=0&&r.inv<=0&&near(g,r,5)){hit(r);R.rugs.splice(k,1);}}
