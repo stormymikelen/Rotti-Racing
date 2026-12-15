@@ -10,7 +10,9 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # Plain clone: actions/checkout cannot fetch this repository by commit id.
+      - name: Get the code
+        run: git clone --depth 1 --branch main "https://github.com/${{ github.repository }}.git" .
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -50,7 +52,7 @@ jobs:
           if gh release view apk-latest >/dev/null 2>&1; then
             gh release upload apk-latest RottiKart.apk --clobber
           else
-            gh release create apk-latest RottiKart.apk --target "$GITHUB_SHA" \
+            gh release create apk-latest RottiKart.apk --target main \
               --title "Rotti Kart for Android" \
               --notes "Latest Android build of Rotti Kart, rebuilt automatically from index.html. Download RottiKart.apk and open it on your phone."
           fi
