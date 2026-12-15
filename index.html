@@ -92,6 +92,10 @@ label{font-size:12px;color:var(--mute)}
 .big{font:400 30px var(--fd);text-align:center;color:var(--gold)}
 .toast{z-index:9;position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--down);color:#fff;padding:9px 16px;border-radius:10px;font-weight:700;font-size:14px;display:none}
 .toast.on{display:block}
+.tro{display:flex;align-items:flex-end;justify-content:center;gap:10px;animation:pop .7s cubic-bezier(.2,1.5,.4,1) both}@keyframes pop{from{transform:scale(.2) rotate(-14deg);opacity:0}}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:6px;margin:6px 0}.podium>div{flex:1;max-width:112px;text-align:center;font-size:12px;overflow-wrap:anywhere}.podium img{width:100%;display:block}.podium i{display:block;border-radius:6px 6px 0 0;font:400 20px Bungee,Impact,sans-serif;color:#1b1510;padding-top:4px;margin-top:3px}
+.cfw{position:fixed;inset:0;pointer-events:none;overflow:hidden}.cfw b{position:absolute;top:-16px;width:8px;height:13px;border-radius:2px;animation:fall 3s linear infinite}@keyframes fall{to{transform:translateY(112vh) rotate(600deg)}}
+@media(prefers-reduced-motion:reduce){.tro{animation:none}.cfw{display:none}}
 </style>
 </head>
 <body>
@@ -135,10 +139,10 @@ const L={en:{tag:'Crypto kart racing with the fastest Rottweiler on chain',champ
 let lang='en';const t=k=>L[lang][k]!==undefined?L[lang][k]:(L.en[k]!==undefined?L.en[k]:k);
 /* ---------- save ---------- */
 const KEY='rottikart.v1';
-const save={coins:0,name:'Rotti',lang:null,mute:false,music:true,auto:false,diff:'normal',trophies:{},best:{},
+const save={coins:0,name:'Rotti',lang:null,mute:false,music:true,auto:false,diff:'normal',trophies:{},medals:{},best:{},
  sel:{driver:'rotti',color:'orange',body:'classic',wheels:'std',wing:'sport',fur:'classic',acc:'none',plate:'R',trail:'fire',horn:'bark'},
  owned:{driver:['rotti'],color:['orange','red','blue'],body:['classic'],wheels:['std'],wing:['none','sport'],fur:['classic'],acc:['none'],plate:['R'],trail:['fire'],horn:['bark']}};
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s){for(const k of ['coins','name','lang','mute','music','auto','diff','trophies','best'])if(s[k]!==undefined)save[k]=s[k];Object.assign(save.sel,s.sel||{});for(const k in save.owned)if(s.owned&&Array.isArray(s.owned[k]))save.owned[k]=s.owned[k];}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s){for(const k of ['coins','name','lang','mute','music','auto','diff','trophies','medals','best','cc','gfx'])if(s[k]!==undefined)save[k]=s[k];if(!save.medals||typeof save.medals!=='object')save.medals={};for(const id in save.trophies)if(!save.medals[id])save.medals[id]={'100':save.trophies[id]};Object.assign(save.sel,s.sel||{});for(const k in save.owned)if(s.owned&&Array.isArray(s.owned[k]))save.owned[k]=s.owned[k];}}catch(e){}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(save));}catch(e){}}
 lang='en';
 /* ---------- catalogue ---------- */
@@ -840,12 +844,12 @@ function audio(){if(AC)return;try{AC=new (window.AudioContext||window.webkitAudi
  scrG=mkN('bandpass',2100,3);rumG=mkN('lowpass',170,1);
  lfo=AC.createOscillator();lfo.type='sine';lfo.frequency.value=8;lfoG=AC.createGain();lfoG.gain.value=0;lfo.connect(lfoG);lfoG.connect(engAM.gain);vibG=AC.createGain();vibG.gain.value=0;lfo.connect(vibG);vibG.connect(eng.frequency);vibG.connect(eng2.frequency);lfo.start();
  {const n=AC.createBufferSource();jetF=AC.createBiquadFilter();jetG=AC.createGain();n.buffer=nb;n.loop=true;jetF.type='bandpass';jetF.frequency.value=900;jetF.Q.value=.8;jetG.gain.value=0;n.connect(jetF);jetF.connect(jetG);jetG.connect(engG);n.start();}}catch(e){AC=null;}}
-function engSound(P){if(!AC||!engG)return;const n=AC.currentTime,sp=Math.abs(P.sp||0)*(.6+.4*CCK),key=(P.ro&&P.ro.cfg&&ENG[P.ro.cfg.body])?P.ro.cfg.body:'classic',E=ENG[key],bo=P.boost>0||P.pump>0;
- if(key!==engK){engK=key;eng.type=E.a;eng2.type=E.b;engF.Q.value=E.q;engV.gain.setTargetAtTime(.075*E.vol,n,.05);engAM.gain.setTargetAtTime(1-E.am/2,n,.05);lfoG.gain.setTargetAtTime(E.am/2,n,.05);vibG.gain.setTargetAtTime(E.vib,n,.05);}
- const gear=Math.min(E.gn,Math.floor(sp/E.gs)),rpm=Math.min(1.3,(sp-gear*E.gs)/E.gs),f=E.ufo?E.f0+sp*E.ufo+(bo?60:0):E.f0+rpm*E.fr+gear*E.gk+(bo?25:0);
- engG.gain.value=save.mute?0:1;eng.frequency.setTargetAtTime(f,n,.04);eng2.frequency.setTargetAtTime(f*E.r2,n,.04);engF.frequency.setTargetAtTime(E.lp+sp*E.lk+(bo?900:0),n,.05);lfo.frequency.setTargetAtTime(E.lf[0]+sp*E.lf[1],n,.05);
- jetG.gain.setTargetAtTime((E.jet?Math.min(.085,.012+sp*.0006)+(bo?.05:0):0)+(P.dft>.2?.035*Math.min(1,P.dft):0),n,.06);jetF.frequency.setTargetAtTime(650+sp*13+(bo?600:0),n,.06);
- scrG.gain.setTargetAtTime(!P.air&&sp>35&&(P.wdk||Math.abs(P.slip)>.25)?.06:0,n,.05);rumG.gain.setTargetAtTime(P.off&&!P.air&&sp>12?.22:E.rum&&sp>2?E.rum:0,n,.06);}
+function engSound(P){if(!AC||!engG)return;const n=AC.currentTime,sp=Math.abs(P.sp||0)*(.6+.4*CCK),key=(P.ro&&P.ro.cfg&&ENG[P.ro.cfg.body])?P.ro.cfg.body:'classic',E=ENG[key],bo=P.boost>0||P.pump>0,am=E.am*.4;
+ if(key!==engK){engK=key;eng.type=E.a;eng2.type=E.b;engF.Q.value=Math.min(1.6,E.q);engV.gain.setTargetAtTime(.034*E.vol,n,.1);engAM.gain.setTargetAtTime(1-am/2,n,.1);lfoG.gain.setTargetAtTime(am/2,n,.1);vibG.gain.setTargetAtTime(E.vib*.35,n,.1);}
+ const k=Math.min(1.25,sp/115),f=E.ufo?E.f0+sp*E.ufo*.6+(bo?20:0):E.f0+k*(E.fr*.85+E.gn*E.gk*.5)+(bo?10:0);
+ engG.gain.value=save.mute?0:1;eng.frequency.setTargetAtTime(f,n,.16);eng2.frequency.setTargetAtTime(f*E.r2,n,.16);engF.frequency.setTargetAtTime(E.lp*.8+sp*E.lk*.6+(bo?260:0),n,.18);lfo.frequency.setTargetAtTime(E.lf[0]+sp*E.lf[1]*.5,n,.2);
+ jetG.gain.setTargetAtTime((E.jet?Math.min(.035,.008+sp*.00025)+(bo?.018:0):0)+(P.dft>.2?.03*Math.min(1,P.dft):0),n,.15);jetF.frequency.setTargetAtTime(600+sp*9+(bo?300:0),n,.15);
+ scrG.gain.setTargetAtTime(!P.air&&sp>35&&(P.wdk||Math.abs(P.slip)>.25)?.045:0,n,.06);rumG.gain.setTargetAtTime(P.off&&!P.air&&sp>12?.16:E.rum&&sp>2?E.rum*.6:0,n,.08);}
 function beep(f,d,type,v,slide){if(!AC||save.mute||QUIET)return;try{const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime;o.type=type||'square';o.frequency.setValueAtTime(f,n);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),n+d);g.gain.setValueAtTime(v||.05,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g);g.connect(AC.destination);o.start();o.stop(n+d);}catch(e){}}
 function horn(){const h=save.sel.horn;if(h==='beep')beep(440,.28,'square',.07);else if(h==='air'){beep(220,.5,'sawtooth',.05);beep(277,.5,'sawtooth',.05);beep(330,.5,'sawtooth',.05);}else if(h==='coin'){beep(988,.1,'square',.06);setTimeout(()=>beep(1319,.3,'square',.06),90);}else{beep(320,.12,'sawtooth',.09,-170);setTimeout(()=>beep(300,.16,'sawtooth',.09,-170),150);}}
 /* ---------- music (generated chiptune, original tunes) ---------- */
@@ -1277,11 +1281,12 @@ function renderHome(){FLIP=false;
  $('#home').innerHTML='<div class="wrap"><h1 class="logo"><b>ROTTI</b><i>KART</i></h1><p class="tag">'+t('tag')+'</p>'+
   '<div class="hero"><img alt="" src="'+snap(cfgOf(save.sel),true)+'"></div>'+
   '<div class="row sp"><strong>'+esc(save.name||'Rotti')+'</strong>'+coinTag()+'</div>'+
+  (()=>{const n=[0,0,0];for(const id in save.medals)for(const c in save.medals[id]){const m=save.medals[id][c];if(m>=1&&m<=3)n[m-1]++;}return n[0]+n[1]+n[2]?'<div class="row sp"><span class="note">Championship medals</span><span>🥇 '+n[0]+' · 🥈 '+n[1]+' · 🥉 '+n[2]+'</span></div>':'';})()+
   '<button class="btn go" type="button" data-a="cups">'+t('champ')+'</button>'+
   '<div class="row"><button class="btn" type="button" data-a="tracks" style="flex:1">'+t('quick')+'</button><button class="btn" type="button" data-a="tt" style="flex:1">'+t('tt')+'</button></div>'+
   '<div class="row"><button class="btn" type="button" data-a="battle" style="flex:1">'+t('battle')+'</button><button class="btn" type="button" data-a="garage" style="flex:1">'+t('garage')+'</button></div>'+
   '<button class="btn" type="button" data-a="online">🌐 Online · play with friends</button>'+
-  '<div class="row"><button class="btn s" type="button" data-a="cc" style="flex:1">Speed: '+CCN[ccOf(save.cc)]+'</button><button class="btn s" type="button" data-a="gfx" style="flex:1">Graphics: '+(save.gfx==='low'?'Low':'High')+'</button></div>'+
+  '<button class="btn s" type="button" data-a="gfx">Graphics: '+(save.gfx==='low'?'Low · faster':'High · shadows and smoke')+'</button>'+
   '<div class="row"><button class="btn s" type="button" data-a="mute" style="flex:1">'+t('sound')+' '+(save.mute?t('off'):t('on'))+'</button><button class="btn s" type="button" data-a="music" style="flex:1">'+t('music')+' '+(save.music===false?t('off'):t('on'))+'</button></div>'+
   '<div class="row"><button class="btn s tg'+(save.auto?' dn':'')+'" type="button" data-a="auto" style="flex:1">'+t('auto')+' '+(save.auto?t('on'):t('off'))+'</button><button class="btn s" type="button" data-a="diff" style="flex:1">'+t('diffL')+' '+t('d_'+save.diff)+'</button></div>'+
   '<button class="btn s" type="button" data-a="fs">'+t('fs')+'</button>'+
@@ -1291,10 +1296,10 @@ function renderHome(){FLIP=false;
 const cupOpen=i=>i===0||!!save.trophies[CUPS[i-1].id];
 function renderCups(){
  $('#cups').innerHTML='<div class="wrap">'+head(t('champ'))+CUPS.map((c,i)=>{const open=cupOpen(i),tr=save.trophies[c.id];
-  return '<button class="card'+(open?'':' lock')+'" type="button" '+(open?'data-a="cup" data-v="'+i+'"':'disabled')+'><canvas width="64" height="64" data-mini="'+c.tr[0]+'"></canvas><span><span class="t">'+t('cup_'+c.id)+'</span><span class="d" style="display:block">'+(open?c.tr.map(x=>TRACKS[x].n).join(' · '):t('locked'))+'</span>'+(tr?'<span class="d" style="display:block;color:var(--gold)">'+t('best')+' '+t('ord')[tr-1]+'</span>':'')+'</span></button>';}).join('')+'</div>';
+  return '<button class="card'+(open?'':' lock')+'" type="button" '+(open?'data-a="cup" data-v="'+i+'"':'disabled')+'><canvas width="64" height="64" data-mini="'+c.tr[0]+'"></canvas><span><span class="t">'+t('cup_'+c.id)+'</span><span class="d" style="display:block">'+(open?c.tr.map(x=>TRACKS[x].n).join(' · '):t('locked'))+'</span>'+(open?'<span class="d" style="display:block">'+['50','100','150','mirror'].map(k=>{const mm=(save.medals[c.id]||{})[k];return (k==='mirror'?'Mirror':k)+' '+(mm?MEDE[mm-1]:'–');}).join(' · ')+'</span>':'')+'</span></button>';}).join('')+'</div>';
  minis('#cups');showScr('cups');
 }
-let ttSel=false;
+let ttSel=false,ccNext='tracks';
 function renderTracks(){
  $('#tracks').innerHTML='<div class="wrap">'+head(t(ttSel?'ttPick':'pick'))+(ttSel?'<p class="note">'+t('ttNote')+'</p>':'')+'<div class="grid3">'+TRACKS.slice(0,9).map((tr,i)=>{const open=cupOpen(Math.floor(i/3));
   return '<button class="tile" type="button" '+(open?'data-a="track" data-v="'+i+'"':'disabled style="opacity:.4"')+'><canvas width="60" height="60" data-mini="'+i+'"></canvas><span>'+tr.n+'</span>'+(ttSel&&save.best[i]?'<span class="p">'+fmt(save.best[i])+'</span>':'')+'</button>';}).join('')+'</div></div>';
@@ -1314,7 +1319,7 @@ function renderSetup(){
   '<button class="btn go" type="button" data-a="go">'+(pending&&pending.a==='net'?'Done':t('start'))+'</button><p class="note">'+t('setupNote')+'</p></div>';
  showScr('setup');
 }
-function launch(q){if(!q)return;RCC=ccOf(save.cc);if(q.a==='cup'){mode={type:'cup',cup:+q.v,ri:0};buildRoster(CUPS[+q.v].ai);startRace(CUPS[+q.v].tr[0]);}else if(q.a==='battle'){mode={type:'battle'};buildRoster(.92);startRace(+q.v||9);}else{if(q.tt){mode={type:'tt'};buildRoster(1,true);}else{mode={type:'quick'};buildRoster(CUPS[Math.floor(+q.v/3)].ai);}startRace(+q.v);}}
+function launch(q){if(!q)return;RCC=q.a==='battle'?'100':ccOf(save.cc);if(q.a==='cup'){mode={type:'cup',cup:+q.v,ri:0};buildRoster(CUPS[+q.v].ai);startRace(CUPS[+q.v].tr[0]);}else if(q.a==='battle'){mode={type:'battle'};buildRoster(.92);startRace(+q.v||9);}else{if(q.tt){mode={type:'tt'};buildRoster(1,true);}else{mode={type:'quick'};buildRoster(CUPS[Math.floor(+q.v/3)].ai);}startRace(+q.v);}}
 function renderGarage(){
  const st=statsOf(save.sel).raw,bar=(k,v)=>'<div><div>'+t(k)+'</div><div class="bar"><i style="width:'+Math.max(12,Math.min(100,55+v*230))+'%"></i></div></div>';
  $('#garage').innerHTML='<div class="wrap">'+head(t('garage'))+
@@ -1350,21 +1355,28 @@ function showResults(){
    :'<button class="btn go" type="button" data-a="again">'+t('again')+'</button><button class="btn" type="button" data-a="home">'+t('home')+'</button>')+'</div>';
  showScr('over');
 }
+const MEDC=[['#fff3b0','#ffd23f','#a8750a'],['#ffffff','#cbd5e1','#64748b'],['#f6c9a0','#cd7f32','#75421a']],MEDE=['🥇','🥈','🥉'];
+function trophyArt(pl){const c=MEDC[pl-1],g='tg'+pl,o='stroke="#1b1510" stroke-width="3" stroke-linejoin="round"',df='<defs><linearGradient id="'+g+'" x1="0" x2="1"><stop offset="0" stop-color="'+c[0]+'"/><stop offset=".55" stop-color="'+c[1]+'"/><stop offset="1" stop-color="'+c[2]+'"/></linearGradient></defs>',tx='text-anchor="middle" font-family="Bungee,Impact,sans-serif" fill="#1b1510"';
+ return '<div class="tro" role="img" aria-label="'+['Gold','Silver','Bronze'][pl-1]+' cup and medal"><svg viewBox="0 0 120 126" width="'+(pl===1?150:pl===2?128:112)+'">'+df+'<path d="M31 22H13c0 22 9 33 24 35M89 22h18c0 22-9 33-24 35" fill="none" stroke="#1b1510" stroke-width="12" stroke-linecap="round"/><path d="M31 22H13c0 22 9 33 24 35M89 22h18c0 22-9 33-24 35" fill="none" stroke="'+c[1]+'" stroke-width="6" stroke-linecap="round"/><path d="M28 10h64v32c0 23-14 37-32 37S28 65 28 42z" fill="url(#'+g+')" '+o+'/><path d="M38 16h9v26c0 12 3 20 8 26-11-5-17-14-17-27z" fill="#fff" opacity=".45"/><rect x="53" y="78" width="14" height="17" fill="'+c[2]+'" '+o+'/><rect x="37" y="94" width="46" height="12" rx="3" fill="url(#'+g+')" '+o+'/><rect x="28" y="106" width="64" height="16" rx="3" fill="#3b2a1a" '+o+'/><text x="60" y="56" font-size="32" '+tx+'>'+pl+'</text></svg>'+
+  '<svg viewBox="0 0 80 112" width="'+(pl===1?70:62)+'">'+df.replace(g,g+'m')+'<path d="M20 2h15l11 42H31z" fill="#e11d48" '+o+'/><path d="M60 2H45L34 44h15z" fill="#2563eb" '+o+'/><circle cx="40" cy="74" r="31" fill="url(#'+g+'m)" '+o+'/><circle cx="40" cy="74" r="22" fill="none" stroke="'+c[2]+'" stroke-width="2.5"/><text x="40" y="86" font-size="32" '+tx+'>'+pl+'</text></svg></div>';}
 function showFinal(){
  const order=roster.slice().sort((a,b)=>b.pts-a.pts||(a.isP?-1:1)),place=order.findIndex(r=>r.isP)+1,cup=CUPS[mode.cup];let msg='<p class="note">'+t('noTro')+'</p>';
- if(place<=3){const rew=[100,60,40][place-1],had=save.trophies[cup.id];save.coins+=rew;save.trophies[cup.id]=Math.min(had||9,place);
-  msg='<div class="big">'+t('tro')[place-1]+'</div><div class="row sp"><span class="note">'+t('cup_'+cup.id)+'</span><span class="coin">+'+rew+'</span></div>'+(!had&&CUPS[mode.cup+1]?'<p class="note" style="color:var(--up)">'+t('cup_'+CUPS[mode.cup+1].id)+' '+t('unlocked')+'</p>':'');
-  beep(523,.2);setTimeout(()=>beep(659,.2),180);setTimeout(()=>beep(784,.4),360);}
+ const cc=ccOf(RCC),md=save.medals[cup.id]||(save.medals[cup.id]={});
+ if(place<=3){const rew=Math.round([100,60,40][place-1]*CCM[cc]),had=save.trophies[cup.id],hadM=md[cc];save.coins+=rew;save.trophies[cup.id]=Math.min(had||9,place);md[cc]=Math.min(hadM||9,place);
+  msg=trophyArt(place)+'<div class="big">'+t('tro')[place-1]+'</div><div class="row sp"><span class="note">'+t('cup_'+cup.id)+' · '+CCN[cc]+(hadM&&hadM<=place?'':' · new medal')+'</span><span class="coin">+'+rew+'</span></div>'+(!had&&CUPS[mode.cup+1]?'<p class="note" style="color:var(--up)">'+t('cup_'+CUPS[mode.cup+1].id)+' '+t('unlocked')+'</p>':'')+
+   (place===1?'<div class="cfw" aria-hidden="true">'+Array.from({length:26},(q,k)=>'<b style="left:'+(k*3.9+Math.random()*3)+'%;background:'+['#ffd23f','#e11d48','#2563eb','#22c55e','#f0abfc'][k%5]+';animation-delay:-'+(Math.random()*3).toFixed(2)+'s;animation-duration:'+(2.4+Math.random()*1.6).toFixed(2)+'s"></b>').join('')+'</div>':'');
+  beep(523,.2);setTimeout(()=>beep(659,.2),180);setTimeout(()=>beep(784,.4),360);if(place===1)setTimeout(()=>beep(1047,.6,'square',.06),620);}
  persist();
- $('#over').innerHTML='<div class="wrap"><h2>'+t('finalT')+'</h2>'+msg+rows(order,null)+'<button class="btn go" type="button" data-a="home">'+t('home')+'</button></div>';
+ const pod=[1,0,2].map(k=>{const r=order[k];return r?'<div><img alt="" src="'+snap(r.cfg,true)+'"><span'+(r.isP?' style="color:#ffd23f"':'')+'>'+esc(r.name)+'</span><i style="background:'+MEDC[k][1]+';height:'+[54,38,28][k]+'px">'+(k+1)+'</i></div>':'';}).join('');
+ $('#over').innerHTML='<div class="wrap"><h2>'+t('finalT')+'</h2>'+msg+'<div class="podium">'+pod+'</div>'+rows(order,null)+'<button class="btn go" type="button" data-a="home">'+t('home')+'</button></div>';
  showScr('over');
 }
 function act(a,v){
  audio();if(AC&&AC.state==='suspended')AC.resume();if(!race&&!MU.timer)music('menu');
  if(a==='home'&&NET&&!race&&$('#setup').classList.contains('on')){netSendMe();netUI();return;}
  if(a==='home'){if(NET)netLeave();race=null;CL=false;paused=false;if(engG)engG.gain.value=0;renderHome();music('menu');}
- else if(a==='cups')renderCups();
- else if(a==='tracks'){ttSel=false;renderTracks();}
+ else if(a==='cups'||a==='tracks'){ccNext=a;const cur=ccOf(save.cc);$('#tracks').innerHTML='<div class="wrap">'+head('Speed class')+'<p class="note">'+(a==='cups'?t('champ'):t('quick'))+' · choose how fast everyone drives.</p>'+[['50','Relaxed pace · 0.75x coins'],['100','Standard speed'],['150','Fast and demanding · 1.5x coins'],['mirror','150cc on left-right flipped tracks · 1.75x coins']].map(q=>'<button class="card" type="button" data-a="ccpick" data-v="'+q[0]+'"'+(q[0]===cur?' style="outline:2px solid #ffd23f"':'')+'><span><b>'+CCN[q[0]]+(q[0]===cur?' ✓':'')+'</b><span class="d" style="display:block">'+q[1]+'</span></span></button>').join('')+'</div>';showScr('tracks');}
+ else if(a==='ccpick'){save.cc=ccOf(v);persist();if(ccNext==='cups')renderCups();else{ttSel=false;renderTracks();}}
  else if(a==='tt'){ttSel=true;renderTracks();}
  else if(a==='battle'){$('#tracks').innerHTML='<div class="wrap">'+head(t('arenaPick'))+'<p class="note">'+t('batNote')+'</p><div class="grid3">'+TRACKS.map((tr,i)=>tr.arena?'<button class="tile" type="button" data-a="arena" data-v="'+i+'"><canvas width="60" height="60" data-mini="'+i+'"></canvas><span>'+tr.n+'</span></button>':'').join('')+'</div></div>';minis('#tracks');showScr('tracks');}
  else if(a==='arena'){pending={a:'battle',v};renderSetup();}
@@ -1374,7 +1386,6 @@ function act(a,v){
  else if(a==='rnd'){const pick=k=>{const own=save.owned[k];save.sel[k]=own[Math.random()*own.length|0];};if(v==='driver')pick('driver');else for(const k of ['body','wheels','wing','color'])pick(k);persist();beep(700,.1);renderSetup();}
  else if(a==='garage')renderGarage();
  else if(a==='lang'){lang=lang==='en'?'fr':'en';save.lang=lang;persist();renderHome();}
- else if(a==='cc'){const o=['50','100','150','mirror'];save.cc=o[(o.indexOf(ccOf(save.cc))+1)%4];persist();renderHome();toast(save.cc==='50'?'50cc: slower, 0.75x coins':save.cc==='100'?'100cc: standard':save.cc==='150'?'150cc: faster, 1.5x coins':'Mirror: 150cc on flipped tracks, 1.75x coins');}
  else if(a==='gfx'){save.gfx=save.gfx==='low'?'high':'low';gfxLow=false;persist();renderHome();}
  else if(a==='mute'){save.mute=!save.mute;persist();renderHome();music(MU.want);}
  else if(a==='music'){save.music=save.music===false;persist();renderHome();music(MU.want);}
