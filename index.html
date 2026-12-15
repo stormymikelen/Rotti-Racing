@@ -1509,7 +1509,7 @@ class FakePeer{constructor(id){this.id=id||'c'+Math.random().toString(36).slice(
 let peerLib=null;
 function loadPeer(){if(BC)return Promise.resolve(FakePeer);if(window.Peer)return Promise.resolve(window.Peer);
  if(!peerLib)peerLib=new Promise((ok,no)=>{const urls=['https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'];
-  const next=()=>{const u=urls.shift();if(!u){peerLib=null;no(new Error('lib'));return;}const s=document.createElement('script');s.src=u;s.onload=()=>window.Peer?ok(window.Peer):next();s.onerror=next;document.head.appendChild(s);};next();});
+  const next=()=>{const u=urls.shift();if(!u){peerLib=null;no(new Error('lib'));return;}const s=document.createElement('script');s.integrity='sha256-rV2IcNHjiZFPnLqNNb4xPEMnxp7goiHkgum/diETb+U=';s.crossOrigin='anonymous';s.src=u;s.onload=()=>window.Peer?ok(window.Peer):next();s.onerror=next;document.head.appendChild(s);};next();});
  return peerLib;}
 function cleanSel(s){s=s&&typeof s==='object'?s:{};const o={};for(const k of ['driver','color','body','wheels','wing','fur','acc','plate','trail'])o[k]=find(k,s[k]).id;return o;}
 function netErr(e){const ty=e&&e.type;return ty==='peer-unavailable'?'Room not found. Check the code.':ty==='browser-incompatible'?'This browser does not support direct connections.':'Online play could not connect from this page. Open the game on its own web address and check your connection.';}
@@ -1533,8 +1533,10 @@ function netHost(){if(NET)return;NS.msg='';const N=NET={role:'h',ready:false,pid
  setTimeout(()=>{if(NET===N&&!N.ready)netFail(netErr());},15000);}
 function netAccept(N,c){if(NET!==N){try{c.close();}catch(e){}return;}
  const cl={c,pid:0,name:'',sel:null,ack:0,use:0,last:performance.now(),r:null,ro:null},bye=why=>{try{c.send({y:'bye',why});}catch(e){}setTimeout(()=>{try{c.close();}catch(e){}},400);};
+ setTimeout(()=>{if(!cl.pid)try{c.close();}catch(e){}},10000);
  c.on('data',m=>{if(NET!==N||!m||typeof m!=='object')return;cl.last=performance.now();
-  if(m.y==='hi'||m.y==='me'){if(!cl.pid){if(m.v!==NV){bye('Different game version. Reload the page on both devices.');return;}if(N.cl.size>=NMAX-1){bye('This room is full.');return;}cl.pid=N.np++;N.cl.set(cl.pid,cl);}
+  if(m.y==='hi'||m.y==='me'){if(cl.last-(cl.mt||0)>3000){cl.mt=cl.last;cl.mn=0;}if(++cl.mn>6)return; /* profile updates: at most 6 per 3 s */
+   if(!cl.pid){if(m.v!==NV){bye('Different game version. Reload the page on both devices.');return;}if(N.cl.size>=NMAX-1){bye('This room is full.');return;}cl.pid=N.np++;N.cl.set(cl.pid,cl);}
    cl.name=String(m.n||'Rotti').slice(0,12);cl.sel=cleanSel(m.s);netLobSync();}
   else if(m.y==='i'&&cl.r&&m.n===N.rid){if(m.q>cl.ack){cl.ack=m.q;const q=cl.r.nin;q.s=m.s>0?1:m.s<0?-1:0;q.b=!!m.b;q.k=!!m.k;cl.r.nauto=!!m.a;}if(m.u>cl.use){cl.use=m.u;cl.r.nin.i=1;}}});
  c.on('close',()=>netDrop(cl));c.on('error',()=>{if(!c.open)netDrop(cl);});}
@@ -1581,7 +1583,7 @@ function netCData(m){const N=NET;if(!m||typeof m!=='object')return;N.last=perfor
   N.lob={ty:m.ty==='battle'?'battle':'race',ti:TRACKS[ti]?ti:0,cc:ccOf(m.cc),busy:!!m.busy,pl:m.pl.slice(0,NMAX).map(q=>({p:q.p|0,n:String(q.n||'?').slice(0,12),s:cleanSel(q.s)}))};
   if(!m.busy&&race){race=null;CL=false;if(engG)engG.gain.value=0;music('menu');netUI();}else if(!race&&!$('#setup').classList.contains('on'))netUI();}
  else if(m.y==='go')netCStart(m);
- else if(m.y==='s'){if(race&&CL&&m.n===N.rid&&race.state!=='over'&&Array.isArray(m.r)&&m.r.length===racers.length&&Array.isArray(m.m)){const B=N.buf;if(B.length&&m.q<=B[B.length-1].q)return;B.push(m);if(B.length>12)B.shift();N.ss=m;if(m.g)N.slow=m;}}
+ else if(m.y==='s'){if(race&&CL&&m.n===N.rid&&race.state!=='over'&&Array.isArray(m.r)&&m.r.length===racers.length&&m.r.every(Array.isArray)&&Array.isArray(m.m)){const B=N.buf;if(B.length&&m.q<=B[B.length-1].q)return;B.push(m);if(B.length>12)B.shift();N.ss=m;if(m.g)N.slow=m;}}
  else if(m.y==='end'){if(race&&CL&&m.n===N.rid&&race.state!=='over'){let o=Array.isArray(m.o)?m.o.map(i=>racers[i|0]).filter(Boolean):[];if(new Set(o).size!==racers.length)o=racers.slice().sort((a,b)=>a.rank-b.rank);o.forEach((r,i)=>r.rank=i+1);race.time=+m.tm||race.time;race.state='over';netResults(o);}}
  else if(m.y==='bye')netFail(String(m.why||'Disconnected.').slice(0,120));}
 function netCStart(m){const N=NET;if(!Array.isArray(m.ro)||!m.ro.length||m.ro.length>8)return;const ti=m.ti|0,def=TRACKS[ti],bat=m.ty==='battle';if(!def||!!def.arena!==bat||!m.ro.some(q=>q&&q.p===N.pid))return;
