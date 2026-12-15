@@ -12,7 +12,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
-/** Full-screen landscape shell around the game page bundled in assets/index.html. */
+/** Full-screen shell (follows the phone's rotation setting) around the game page bundled in assets/index.html. */
 public class MainActivity extends Activity {
     private static final String HOME = "file:///android_asset/index.html";
     private WebView web;
