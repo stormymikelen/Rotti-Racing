@@ -1532,13 +1532,13 @@ function netHost(){if(NET)return;NS.msg='';const N=NET={role:'h',ready:false,pid
  }).catch(()=>{if(NET===N)netFail('Could not load the network library. Check your connection.');});
  setTimeout(()=>{if(NET===N&&!N.ready)netFail(netErr());},15000);}
 function netAccept(N,c){if(NET!==N){try{c.close();}catch(e){}return;}
- const cl={c,pid:0,name:'',sel:null,ack:0,use:0,last:performance.now(),r:null,ro:null},bye=why=>{try{c.send({y:'bye',why});}catch(e){}setTimeout(()=>{try{c.close();}catch(e){}},400);};
+ const cl={c,pid:0,name:'',sel:null,ack:0,use:0,mt:-1e9,mn:0,last:performance.now(),r:null,ro:null},bye=why=>{try{c.send({y:'bye',why});}catch(e){}setTimeout(()=>{try{c.close();}catch(e){}},400);};
  setTimeout(()=>{if(!cl.pid)try{c.close();}catch(e){}},10000);
- c.on('data',m=>{if(NET!==N||!m||typeof m!=='object')return;cl.last=performance.now();
-  if(m.y==='hi'||m.y==='me'){if(cl.last-(cl.mt||0)>3000){cl.mt=cl.last;cl.mn=0;}if(++cl.mn>6)return; /* profile updates: at most 6 per 3 s */
+ c.on('data',m=>{try{if(NET!==N||!m||typeof m!=='object')return;cl.last=performance.now();
+  if(m.y==='hi'||m.y==='me'){if(cl.last-cl.mt>3000){cl.mt=cl.last;cl.mn=0;}if(++cl.mn>6)return; /* profile updates: at most 6 per 3 s */
    if(!cl.pid){if(m.v!==NV){bye('Different game version. Reload the page on both devices.');return;}if(N.cl.size>=NMAX-1){bye('This room is full.');return;}cl.pid=N.np++;N.cl.set(cl.pid,cl);}
-   cl.name=String(m.n||'Rotti').slice(0,12);cl.sel=cleanSel(m.s);netLobSync();}
-  else if(m.y==='i'&&cl.r&&m.n===N.rid){if(m.q>cl.ack){cl.ack=m.q;const q=cl.r.nin;q.s=m.s>0?1:m.s<0?-1:0;q.b=!!m.b;q.k=!!m.k;cl.r.nauto=!!m.a;}if(m.u>cl.use){cl.use=m.u;cl.r.nin.i=1;}}});
+   cl.name=(typeof m.n==='string'&&m.n?m.n:'Rotti').slice(0,12);cl.sel=cleanSel(m.s);netLobSync();}
+  else if(m.y==='i'&&cl.r&&m.n===N.rid){if(m.q>cl.ack){cl.ack=m.q;const q=cl.r.nin;q.s=m.s>0?1:m.s<0?-1:0;q.b=!!m.b;q.k=!!m.k;cl.r.nauto=!!m.a;}if(m.u>cl.use){cl.use=m.u;cl.r.nin.i=1;}}}catch(e){}});
  c.on('close',()=>netDrop(cl));c.on('error',()=>{if(!c.open)netDrop(cl);});}
 function netDrop(cl){const N=NET;if(!N||N.role!=='h'||!cl.pid||N.cl.get(cl.pid)!==cl)return;N.cl.delete(cl.pid);if(cl.r){cl.r.hum=false;cl.r.nauto=false;cl.r.ro.hum=false;cl.r.ro.skill=cl.r.skillNow=.95;cl.r=null;}toast(cl.name+' left');netLobSync();}
 function netLobSync(){const N=NET;if(!N||N.role!=='h'||!N.ready)return;const L0=N.lob;L0.busy=!!race;L0.pl=[{p:0,n:save.name||'Rotti',s:cleanSel(save.sel)}];for(const cl of N.cl.values())L0.pl.push({p:cl.pid,n:cl.name,s:cl.sel});N.lv++;
@@ -1578,17 +1578,19 @@ function netJoin(code){if(NET)return;code=String(code||'').toUpperCase().replace
   p.on('error',e=>{if(NET===N&&!N.ready)netFail(netErr(e));});
  }).catch(()=>{if(NET===N)netFail('Could not load the network library. Check your connection.');});
  setTimeout(()=>{if(NET===N&&!N.ready)netFail('Could not reach the room. Check the code and your connection.');},15000);}
-function netCData(m){const N=NET;if(!m||typeof m!=='object')return;N.last=performance.now();
+function netCData(m){try{netCData0(m);}catch(e){}}
+function netCData0(m){const N=NET;if(!m||typeof m!=='object')return;N.last=performance.now();
  if(m.y==='lob'){if(!(m.v>N.lv)||!Array.isArray(m.pl))return;N.lv=m.v;N.ready=true;N.pid=m.you|0;const ti=m.ti|0;
-  N.lob={ty:m.ty==='battle'?'battle':'race',ti:TRACKS[ti]?ti:0,cc:ccOf(m.cc),busy:!!m.busy,pl:m.pl.slice(0,NMAX).map(q=>({p:q.p|0,n:String(q.n||'?').slice(0,12),s:cleanSel(q.s)}))};
+  N.lob={ty:m.ty==='battle'?'battle':'race',ti:TRACKS[ti]?ti:0,cc:ccOf(m.cc),busy:!!m.busy,pl:m.pl.slice(0,NMAX).filter(q=>q&&typeof q==='object').map(q=>({p:q.p|0,n:(typeof q.n==='string'&&q.n?q.n:'?').slice(0,12),s:cleanSel(q.s)}))};
   if(!m.busy&&race){race=null;CL=false;if(engG)engG.gain.value=0;music('menu');netUI();}else if(!race&&!$('#setup').classList.contains('on'))netUI();}
  else if(m.y==='go')netCStart(m);
- else if(m.y==='s'){if(race&&CL&&m.n===N.rid&&race.state!=='over'&&Array.isArray(m.r)&&m.r.length===racers.length&&m.r.every(Array.isArray)&&Array.isArray(m.m)){const B=N.buf;if(B.length&&m.q<=B[B.length-1].q)return;B.push(m);if(B.length>12)B.shift();N.ss=m;if(m.g)N.slow=m;}}
+ else if(m.y==='s'){if(race&&CL&&m.n===N.rid&&race.state!=='over'&&Array.isArray(m.r)&&m.r.length===racers.length&&m.r.every(Array.isArray)&&Array.isArray(m.m)&&Number.isFinite(m.t)&&Number.isFinite(m.q)&&['b','bm','bo','g','td','ts','bx','cn'].every(k=>m[k]==null||Array.isArray(m[k]))){const B=N.buf;if(B.length&&m.q<=B[B.length-1].q)return;B.push(m);if(B.length>12)B.shift();N.ss=m;if(m.g)N.slow=m;}}
  else if(m.y==='end'){if(race&&CL&&m.n===N.rid&&race.state!=='over'){let o=Array.isArray(m.o)?m.o.map(i=>racers[i|0]).filter(Boolean):[];if(new Set(o).size!==racers.length)o=racers.slice().sort((a,b)=>a.rank-b.rank);o.forEach((r,i)=>r.rank=i+1);race.time=+m.tm||race.time;race.state='over';netResults(o);}}
  else if(m.y==='bye')netFail(String(m.why||'Disconnected.').slice(0,120));}
 function netCStart(m){const N=NET;if(!Array.isArray(m.ro)||!m.ro.length||m.ro.length>8)return;const ti=m.ti|0,def=TRACKS[ti],bat=m.ty==='battle';if(!def||!!def.arena!==bat||!m.ro.some(q=>q&&q.p===N.pid))return;
  for(const r of roster)if(r.model)freeKart(r.model);
- roster=m.ro.map(q=>{const s=cleanSel(q.s),hum=q.p>=0,cfg=cfgOf(s);return {name:String(q.n||'?').slice(0,18),isP:q.p===N.pid,hum,pid:hum?q.p|0:undefined,sel:s,drv:s.driver,cfg,model:buildKart(cfg),pts:0,skill:+q.k||1,trail:s.trail,stats:hum?statsOf(s):botStats(s)};});
+ if(!m.ro.every(q=>q&&typeof q==='object'))return;
+ roster=m.ro.map(q=>{const s=cleanSel(q.s),hum=q.p>=0,cfg=cfgOf(s);return {name:(typeof q.n==='string'&&q.n?q.n:'?').slice(0,18),isP:q.p===N.pid,hum,pid:hum?q.p|0:undefined,sel:s,drv:s.driver,cfg,model:buildKart(cfg),pts:0,skill:+q.k||1,trail:s.trail,stats:hum?statsOf(s):botStats(s)};});
  mode={type:bat?'battle':'quick'};Object.assign(N,{rid:m.n,seq:0,use:0,pend:[],buf:[],rt:0,ex:0,ey:0,ez:0,ea:0,sendT:0,lastIn:'',pred:false,ss:null,slow:null,ent:null,lapA:0,dl:.12});
  CL=true;RCC=ccOf(m.cc);startRace(ti);trk.nst=trk.traps.length;}
 function predMove(r,dt,steer,br){move(r,dt,steer,br,true);hoopChk(r);if(!trk.arena){const n=trk.N;for(const p of trk.pads){let d=Math.abs(r.idx-p.idx);d=Math.min(d,n-d);if(d<3&&Math.abs(r.lat-p.lat)<8&&r.boost<.7&&!r.air){r.boost=.9;beep(300,.3,'sawtooth',.05,600);}}}}
