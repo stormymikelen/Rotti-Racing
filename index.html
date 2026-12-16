@@ -88,7 +88,7 @@ label{font-size:12px;color:var(--mute)}
 .list img{width:32px;height:32px;border-radius:6px}
 .list .g{color:var(--up);font-weight:700;font-size:13px}
 .list .pt{font:400 14px var(--fd)}
-.note{color:var(--mute);font-size:13px;margin:0;line-height:1.45}
+.note{color:var(--mute);font-size:13px;margin:0;line-height:1.45}.svt{width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.35);color:#fff;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;word-break:break-all;resize:vertical;-webkit-user-select:text;user-select:text}
 .big{font:400 30px var(--fd);text-align:center;color:var(--gold)}
 .toast{z-index:9;position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--down);color:#fff;padding:9px 16px;border-radius:10px;font-weight:700;font-size:14px;display:none}
 .toast.on{display:block}
@@ -2102,6 +2102,36 @@ const touch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
 function showScr(id){document.querySelectorAll('.scr').forEach(e=>e.classList.toggle('on',e.id===id));const racing=id===null;$('#pad').classList.toggle('on',racing&&touch);$('#pzd').classList.toggle('on',racing&&!touch);}
 function coinTag(){return '<span class="coin">'+save.coins+'</span>';}
 function head(title){return '<div class="row sp"><button class="btn s" type="button" data-a="home">◀ '+t('back')+'</button>'+coinTag()+'</div><h2>'+title+'</h2>';}
+/* ---------- save code: export / import the progress as text, nothing leaves the device ---------- */
+function saveSum(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return ('0000000'+(h>>>0).toString(16)).slice(-8);}
+function saveCode(){const o={v:1};for(const k of ['coins','name','mute','music','auto','diff','trophies','medals','best','cc','gfx','city','cities','sel','owned'])if(save[k]!==undefined)o[k]=save[k];
+ const b=btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');return 'RK1-'+b+'-'+saveSum(b);}
+function saveClean(o){if(!o||typeof o!=='object'||Array.isArray(o)||o.v!==1)return null;
+ const okK=k=>/^[\w.-]{1,24}$/.test(k)&&k!=='__proto__'&&k!=='constructor'&&k!=='prototype',num=(v,a,b)=>typeof v==='number'&&isFinite(v)?Math.max(a,Math.min(b,v)):null,
+  nums=(src,a,b,int)=>{const r={};if(src&&typeof src==='object'&&!Array.isArray(src)){let n=0;for(const k of Object.keys(src)){if(!okK(k)||++n>200)continue;const v=num(src[k],a,b);if(v!==null)r[k]=int?Math.floor(v):v;}}return r;},
+  cityOf=c=>{const r={done:{},bones:[],flags:{}};if(c&&typeof c==='object'&&!Array.isArray(c)){r.done=nums(c.done,0,99999,true);r.flags=nums(c.flags,0,99999,true);if(Array.isArray(c.bones))for(const b of c.bones.slice(0,64)){if(typeof b==='number'&&Number.isInteger(b)&&b>=0&&b<64&&!r.bones.includes(b))r.bones.push(b);}}return r;},r={};
+ const c=num(o.coins,0,9999999);if(c===null)return null;r.coins=Math.floor(c);
+ r.name=(typeof o.name==='string'?o.name:'').replace(/[^\w .\-]/g,'').trim().slice(0,12)||'Rotti';
+ for(const k of ['mute','music','auto'])if(typeof o[k]==='boolean')r[k]=o[k];
+ if(['easy','normal','expert'].includes(o.diff))r.diff=o.diff;if(typeof o.cc==='string'&&Object.prototype.hasOwnProperty.call(CCF,o.cc))r.cc=o.cc;if(o.gfx==='low'||o.gfx==='high')r.gfx=o.gfx;
+ r.trophies=nums(o.trophies,0,3,true);r.best=nums(o.best,5,99999);for(const k of Object.keys(r.best))if(!(o.best[k]>=5))delete r.best[k];r.medals={};
+ if(o.medals&&typeof o.medals==='object'&&!Array.isArray(o.medals)){let n=0;for(const id of Object.keys(o.medals)){if(!okK(id)||++n>40)continue;const m=nums(o.medals[id],0,3,true);if(Object.keys(m).length)r.medals[id]=m;}}
+ if(o.city!==undefined)r.city=cityOf(o.city);r.cities={};if(o.cities&&typeof o.cities==='object'&&!Array.isArray(o.cities))for(const id of Object.keys(o.cities)){if(okK(id)&&WORLDS[id]&&id!=='rotti')r.cities[id]=cityOf(o.cities[id]);}
+ r.owned={};r.sel={};for(const k in CAT){const ids=CAT[k].map(x=>x.id),base=CAT[k].filter(x=>x.p===0&&x.city===undefined).map(x=>x.id),own=base.slice();
+  if(o.owned&&Array.isArray(o.owned[k]))for(const id of o.owned[k])if(typeof id==='string'&&ids.includes(id)&&!own.includes(id))own.push(id);r.owned[k]=own;
+  const sv=o.sel&&typeof o.sel==='object'?o.sel[k]:null;r.sel[k]=typeof sv==='string'&&own.includes(sv)?sv:(own.includes(save.sel[k])?save.sel[k]:own[0]);}
+ return r;}
+function saveImport(code){code=String(code||'').replace(/\s+/g,'');if(code.length<20||code.length>60000)return 'That does not look like a Rotti Kart save code';
+ const m=/^RK1-([A-Za-z0-9_-]+)-([0-9a-f]{8})$/.exec(code);if(!m)return 'That does not look like a Rotti Kart save code';if(saveSum(m[1])!==m[2])return 'The code is incomplete or was changed. Copy it again in full';
+ let o=null;try{o=JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')))));}catch(e){return 'The code could not be read';}
+ const r=saveClean(o);if(!r)return 'The code could not be read';
+ for(const k of ['trophies','medals','best','cities'])save[k]=r[k];delete save.city;for(const k in r)save[k]=r[k];persist();return '';}
+function renderSave(msg){const code=saveCode();
+ $('#tracks').innerHTML='<div class="wrap">'+head('Save code')+'<p class="note">Your progress is saved automatically on this device. A save code lets you move it to another device (for example from the website to the Android app) or keep a copy. Nothing is sent anywhere: the code is your whole save, as text.</p>'+
+  '<h3 style="margin:14px 0 6px">1 · Copy your code</h3><textarea id="svo" class="svt" readonly rows="4">'+esc(code)+'</textarea><button class="btn" type="button" data-a="svcopy">Copy my save code</button>'+
+  '<h3 style="margin:18px 0 6px">2 · Load a code</h3><textarea id="svi" class="svt" rows="4" placeholder="Paste a save code here" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>'+
+  '<p class="note">Loading a code replaces everything on this device: coins, vehicles, medals, records and open-world progress.</p><button class="btn" type="button" data-a="svload">Load this code</button>'+
+  '<p class="note" id="svm" style="color:var(--gold);min-height:1.4em">'+esc(msg||'')+'</p><p class="note">Time-trial ghosts are not part of the code.</p></div>';showScr('tracks');}
 function renderHome(){FLIP=false;
  document.documentElement.lang=lang;
  $('#home').innerHTML='<div class="wrap"><h1 class="logo"><b>ROTTI</b><i>KART</i></h1><p class="tag">'+t('tag')+'</p>'+
@@ -2116,7 +2146,7 @@ function renderHome(){FLIP=false;
   '<button class="btn s" type="button" data-a="gfx">Graphics: '+(save.gfx==='low'?'Low · faster':'High · shadows and smoke')+'</button>'+
   '<div class="row"><button class="btn s" type="button" data-a="mute" style="flex:1">'+t('sound')+' '+(save.mute?t('off'):t('on'))+'</button><button class="btn s" type="button" data-a="music" style="flex:1">'+t('music')+' '+(save.music===false?t('off'):t('on'))+'</button></div>'+
   '<div class="row"><button class="btn s tg'+(save.auto?' dn':'')+'" type="button" data-a="auto" style="flex:1">'+t('auto')+' '+(save.auto?t('on'):t('off'))+'</button><button class="btn s" type="button" data-a="diff" style="flex:1">'+t('diffL')+' '+t('d_'+save.diff)+'</button></div>'+
-  '<button class="btn s" type="button" data-a="fs">'+t('fs')+'</button>'+
+  '<div class="row"><button class="btn s" type="button" data-a="fs" style="flex:1">'+t('fs')+'</button><button class="btn s" type="button" data-a="svcode" style="flex:1">💾 Save code</button></div>'+
   '<p class="note">'+t('how')+(touch?'':' '+t('howK'))+'</p></div>';
  showScr('home');
 }
@@ -2224,6 +2254,10 @@ function act(a,v){
  else if(a==='rnd'){const pick=k=>{const own=save.owned[k];save.sel[k]=own[Math.random()*own.length|0];};if(v==='driver')pick('driver');else for(const k of ['body','wheels','wing','color'])pick(k);persist();beep(700,.1);renderSetup();}
  else if(a==='garage')renderGarage();
  else if(a==='lang'){lang=lang==='en'?'fr':'en';save.lang=lang;persist();renderHome();}
+ else if(a==='svcode')renderSave();
+ else if(a==='svcopy'){const e=$('#svo'),done=ok=>{$('#svm').textContent=ok?'Copied. Paste it somewhere safe, or into the game on your other device':'Could not copy automatically: press and hold the code, then choose Copy';};e.focus();e.select();try{e.setSelectionRange(0,e.value.length);}catch(x){}
+  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(e.value).then(()=>done(true),()=>{let ok=false;try{ok=document.execCommand('copy');}catch(x){}done(ok);});else{let ok=false;try{ok=document.execCommand('copy');}catch(x){}done(ok);}}
+ else if(a==='svload'){const v=$('#svi').value;if(!v.trim()){$('#svm').textContent='Paste a save code first';}else if($('#svi').dataset.ok!==v){$('#svi').dataset.ok=v;$('#svm').textContent='This replaces the progress on this device. Press "Load this code" again to confirm';}else{const er=saveImport(v);if(er){$('#svi').dataset.ok='';$('#svm').textContent=er;}else{renderHome();toast('Save loaded');}}}
  else if(a==='gfx'){save.gfx=save.gfx==='low'?'high':'low';gfxLow=false;persist();renderHome();}
  else if(a==='mute'){save.mute=!save.mute;persist();renderHome();music(MU.want);}
  else if(a==='music'){save.music=save.music===false;persist();renderHome();music(MU.want);}
