@@ -1403,6 +1403,53 @@ Object.assign(BIG,{torii:[8,1],idol:[4,1],gate:[8,1],pyra:[8,1]});
    K.Cy(0,0,Z,26,0,38,CY,8,.39);K.Cy(0,0,Z-7,26.2,26.2,7,[.55,.96,1],8,.39,[.8,1,1]);K.Cy(0,0,Z-34,.3,26,27,[.15,.72,.92],8,.39,[.15,.72,.92]);
    const c=[1,0,-1,0][o],sn=[0,1,0,-1][o],Rp=(a,r,t)=>{const lx=Math.cos(a)*r,ly=Math.sin(a)*r*Math.cos(t),lz=Math.sin(a)*r*Math.sin(t);return [x+(lx*c-ly*sn)*s,y+(lx*sn+ly*c)*s,(Z-4+lz)*s];};
    for(const q of [[36,40,.25,MG],[44,47,-.3,[1,.9,.3]]])for(let k=0;k<40;k++){const a=k/40*6.2832,b=(k+1)/40*6.2832;quad(m,Rp(a,q[0],q[2]),Rp(b,q[0],q[2]),Rp(b,q[1],q[2]),Rp(a,q[1],q[2]),q[3]);}}};}
+/* ---------- trackside dressing: grandstands with a crowd, gantries, advertising boards, tyre stacks ---------- */
+const PXF={A:['01110','10001','10001','11111','10001','10001','10001'],B:['11110','10001','10001','11110','10001','10001','11110'],C:['01110','10001','10000','10000','10000','10001','01110'],D:['11110','10001','10001','10001','10001','10001','11110'],E:['11111','10000','10000','11110','10000','10000','11111'],F:['11111','10000','10000','11110','10000','10000','10000'],
+ G:['01110','10001','10000','10111','10001','10001','01110'],H:['10001','10001','10001','11111','10001','10001','10001'],I:['11111','00100','00100','00100','00100','00100','11111'],K:['10001','10010','10100','11000','10100','10010','10001'],L:['10000','10000','10000','10000','10000','10000','11111'],M:['10001','11011','10101','10101','10001','10001','10001'],
+ N:['10001','11001','10101','10101','10011','10001','10001'],O:['01110','10001','10001','10001','10001','10001','01110'],P:['11110','10001','10001','11110','10000','10000','10000'],R:['11110','10001','10001','11110','10100','10010','10001'],S:['01111','10000','10000','01110','00001','00001','11110'],T:['11111','00100','00100','00100','00100','00100','00100'],
+ U:['10001','10001','10001','10001','10001','10001','01110'],W:['10001','10001','10001','10101','10101','11011','10001'],Y:['10001','10001','01010','00100','00100','00100','00100']};
+/* text on a vertical panel: c = centre [x,y,z], o = unit direction the panel faces */
+function pxText(m,c,o,tx,px,col){const dx=o[1],dy=-o[0],w=(tx.length*6-1)*px;let x0=-w/2;for(const ch of tx){const g=PXF[ch];if(g)for(let r=0;r<7;r++){const row=g[r];for(let k=0;k<5;k++){if(row[k]!=='1')continue;let e=k;while(e<4&&row[e+1]==='1')e++;const a=x0+k*px,b=x0+(e+1)*px,zt=c[2]+(3.5-r)*px,zb=zt-px,P=(u,z)=>[c[0]+dx*u+o[0]*.06,c[1]+dy*u+o[1]*.06,z];quad(m,P(b,zb),P(a,zb),P(a,zt),P(b,zt),col);k=e;}}x0+=6*px;}}
+function trackDress(MSH,S,N,W,th,mons,scs,ti,lite){const mesh=MSH,cm=lite?[]:mesh,occ=new Uint8Array(N),rn=mulberry(ti*313+7),ds=S.len/N,md=i=>((i%N)+N)%N,rgb=h=>rgbOf(h).map(v=>v/255),c1=rgb(th.c1),c2=rgb(th.c2),dark=[.16,.17,.2],steel=[.42,.44,.5],conc=[.62,.62,.6],wht=[.95,.95,.95],
+  SL=['ROTTI KART','HODL','TO THE MOON','BUY THE DIP','WAGMI','ROTTI','PUMP IT','DIAMOND PAWS'],SH=[[.95,.2,.2],[.2,.5,.95],[.98,.8,.15],[.25,.8,.4],[.95,.5,.15],[.8,.3,.85],[.95,.95,.95],[.15,.75,.8]],SK=[[.96,.8,.66],[.82,.6,.44],[.55,.38,.26],[.98,.86,.74]];
+ const good=(i,h,km)=>{for(let k=-h;k<=h;k++){const j=md(i+k);if(Math.abs(S.kap[j])>km||S.hz[j]>.3||S.spc[j]||S.gap[j]||S.loopAt[j]||Math.abs(S.bank[j])>.02)return false;}return true;};
+ const clr=(x,y,i,win)=>{if(x<18||y<18||x>1006||y>1006)return -1;let m=1e9;for(let j=0;j<N;j+=2){let d=Math.abs(j-i);d=Math.min(d,N-d);if(d<=win)continue;const q=(x-S.xs[j])**2+(y-S.ys[j])**2;if(q<m)m=q;}m=Math.sqrt(m)-W;for(const q of mons)m=Math.min(m,Math.hypot(x-q.x,y-q.y)-q.r);
+  for(const c of scs||[]){const ex=c.x1-c.x0,ey=c.y1-c.y0,t=Math.max(0,Math.min(1,((x-c.x0)*ex+(y-c.y0)*ey)/(ex*ex+ey*ey||1)));m=Math.min(m,Math.hypot(x-c.x0-ex*t,y-c.y0-ey*t)-9);}return m;};
+ const fr=(i,sd)=>{const tx=S.tx[i],ty=S.ty[i];return {o:[S.xs[i],S.ys[i]],u:[tx*sd,ty*sd],v:[-ty*sd,tx*sd]};};
+ const ob=(f,a0,a1,b0,b1,z0,z1,col,tm)=>{const mesh=tm||MSH,p=(a,b,z)=>[f.o[0]+f.u[0]*a+f.v[0]*b,f.o[1]+f.u[1]*a+f.v[1]*b,z];quad(mesh,p(a0,b0,z0),p(a1,b0,z0),p(a1,b0,z1),p(a0,b0,z1),col);quad(mesh,p(a1,b0,z0),p(a1,b1,z0),p(a1,b1,z1),p(a1,b0,z1),col);quad(mesh,p(a1,b1,z0),p(a0,b1,z0),p(a0,b1,z1),p(a1,b1,z1),col);quad(mesh,p(a0,b1,z0),p(a0,b0,z0),p(a0,b0,z1),p(a0,b1,z1),col);quad(mesh,p(a0,b0,z1),p(a1,b0,z1),p(a1,b1,z1),p(a0,b1,z1),col);};
+ const pt=(f,a,b)=>[f.o[0]+f.u[0]*a+f.v[0]*b,f.o[1]+f.u[1]*a+f.v[1]*b];
+ const mark=(i,len)=>{const h=Math.ceil(len/2/ds)+4;for(let k=-h;k<=h;k++)occ[md(i+k)]=1;};
+ /* grandstand: tiers, back wall, roof on posts, a crowd, a sign on the roof edge */
+ const stand=(i,sd,L,sign)=>{const f=fr(i,sd),B0=W+6,D=11,hl=L/2;for(const a of [-hl,0,hl])for(const b of [B0-2,B0+D+2]){const q=pt(f,a,b);if(clr(q[0],q[1],i,Math.ceil(hl/ds)+16)<7)return false;}
+  for(let k=0;k<5;k++)ob(f,-hl,hl,B0+k*2.2,B0+(k+1)*2.2,0,(k+1)*1.4,k%2?conc:conc.map(v=>v*.9));ob(f,-hl,hl,B0+D,B0+D+.6,0,11.4,c1.map(v=>v*.75));for(const a of [-hl,hl-.5])ob(f,a,a+.5,B0,B0+D,0,7.2,c1.map(v=>v*.6));
+  ob(f,-hl-1,hl+1,B0-.6,B0+D+1.2,11.4,11.9,c1);ob(f,-hl-1,hl+1,B0-.7,B0-.5,11.0,13.2,dark);for(let a=-hl+1;a<=hl-.9;a+=Math.max(8,(L-2)/Math.round((L-2)/14)))ob(f,a-.25,a+.25,B0-.1,B0+.4,0,11.4,steel);
+  ob(f,-hl,hl,B0-.5,B0-.2,0,1.5,wht);for(let a=-hl;a<hl-.1;a+=6)ob(f,a,a+3,B0-.55,B0-.15,.5,1.1,c2);
+  const face=[-f.v[0],-f.v[1]],sc=pt(f,0,B0-.72);pxText(cm,[sc[0],sc[1],12.1],face,sign,Math.min(.24,(L-3)/(sign.length*6)),[1.7,1.6,1.1]);
+  for(let k=0;k<5;k++)for(let a=-hl+1;a<hl-1;a+=1.9){if(rn()<.25)continue;const b=B0+k*2.2+1.1+(rn()-.5)*.5,z=(k+1)*1.4,j=a+(rn()-.5)*.5,up=rn()<.18?.5:0;ob(f,j-.36,j+.36,b-.3,b+.3,z,z+1.25+up,SH[(rn()*SH.length)|0],cm);ob(f,j-.26,j+.26,b-.26,b+.26,z+1.25+up,z+1.85+up,SK[(rn()*SK.length)|0],cm);}
+  for(const a of [-hl+.5,hl-.5]){const q=pt(f,a,B0+D+.3);tube(cm,[q[0],q[1],11.9],[q[0],q[1],19],.16,.12,steel,5);const fc=a<0?c2:c1,e=pt(f,a+(a<0?3.4:-3.4),B0+D+.3);tri3(cm,[q[0],q[1],18.8],[q[0],q[1],16.6],[e[0],e[1],17.7],fc);tri3(cm,[q[0],q[1],16.6],[q[0],q[1],18.8],[e[0],e[1],17.7],fc);}
+  for(let a=-hl+5;a<=hl-5;a+=10){const q=pt(f,a,B0+D/2+.6);mons.push({x:q[0],y:q[1],r:6.4,h:14});}mark(i,L);return true;};
+ /* gantry across the track with a lit sign */
+ const gantry=(i,text)=>{const f=fr(i,1),B=W+2.6;for(const b of [-B,B]){const q=pt(f,0,b);if(clr(q[0],q[1],i,24)<3)return false;}
+  for(const b of [-B,B]){ob(f,-.55,.55,b-.55,b+.55,0,16,steel);ob(f,-.8,.8,b-.8,b+.8,0,1.2,dark);const q=pt(f,0,b);mons.push({x:q[0],y:q[1],r:1.2,h:16});}
+  ob(f,-.4,.4,-B,B,12.6,13,steel);ob(f,-.4,.4,-B,B,16,16.4,steel);for(let b=-B+2;b<B-1;b+=4){const a=pt(f,0,b),c=pt(f,0,b+2);tube(cm,[a[0],a[1],13],[c[0],c[1],16],.14,.14,steel,4);const d=pt(f,0,b+4);if(b+4<=B)tube(cm,[c[0],c[1],16],[d[0],d[1],13],.14,.14,steel,4);}
+  const pw=Math.min(B-1.5,(text.length*6+2)*.42);ob(f,-.62,-.42,-pw,pw,12.9,16.1,dark);ob(f,-.66,-.6,-pw-.3,pw+.3,12.6,12.9,c1);ob(f,-.66,-.6,-pw-.3,pw+.3,16.1,16.4,c1);
+  const sc=pt(f,-.64,0);pxText(cm,[sc[0],sc[1],14.5],[-f.u[0],-f.u[1]],text,Math.min(.42,(pw*2-1)/(text.length*6)),[1.9,1.7,.6]);for(const b of [-pw+1,0,pw-1]){const q=pt(f,-.7,b);box(mesh,q[0],q[1],12.2,.35,.35,.4,[2,1.9,1.4]);}mark(i,6);return true;};
+ /* advertising boards along the straights */
+ let nb=0;const board=(i,sd,k)=>{const f=fr(i,sd),B=W+3.3,q=pt(f,0,B);if(clr(q[0],q[1],i,14)<2.2)return false;const col=[c1,dark,c2,wht,[.1,.3,.7],[.75,.15,.15]][k%6],ink=col===wht||col===c2&&c2[0]+c2[1]+c2[2]>1.9?[.1,.1,.14]:[1.25,1.25,1.2];
+  ob(f,-3.6,3.6,B,B+.22,.5,3,col,cm);ob(f,-3.6,3.6,B-.03,B+.25,2.86,3.06,wht,cm);for(const a of [-3.2,3.2])ob(f,a-.12,a+.12,B+.02,B+.2,0,.5,steel,cm);
+  if(k%2===0){const t=SL[(k/2+ti)%SL.length|0],c=pt(f,0,B-.02);pxText(cm,[c[0],c[1],1.75],[-f.v[0],-f.v[1]],t,Math.min(.25,6.6/(t.length*6)),ink);}
+  else{const c=pt(f,0,B-.02),o=[-f.v[0],-f.v[1]],dx=-o[1],dy=o[0];for(let j=-2;j<=2;j++){const P=(u,z)=>[c[0]+dx*(u+j*1.3)+o[0]*.05,c[1]+dy*(u+j*1.3)+o[1]*.05,z];tri3(cm,P(-.45,.95),P(.2,1.75),P(-.45,2.55),ink);}}nb++;return true;};
+ /* 1. main grandstand by the start, then smaller ones on the longest straights */
+ const cand=[];for(let i=0;i<N;i+=3){let h=0;while(h<60&&good(i,h+1,.0036))h++;if(h>=8)cand.push({i,h});}cand.sort((a,b)=>b.h-a.h);
+ let ns=0;for(const sd of [1,-1])if(!ns&&good(Math.round(20/ds),Math.round(26/ds),.006)&&stand(md(Math.round(20/ds)),sd,58,'ROTTI KART'))ns++;
+ for(const c of cand){if(ns>=3)break;if(occ[c.i])continue;const L=Math.min(36,Math.floor(c.h*2*ds)-6);if(L<24)continue;const sd=rn()<.5?1:-1;if(stand(c.i,sd,L,SL[(ns+ti)%SL.length])||stand(c.i,-sd,L,SL[(ns+ti)%SL.length]))ns++;}
+ /* 2. two gantries */
+ let ng=0;for(const fq of [.3,.52,.68,.85,.42]){if(ng>=2)break;const i0=Math.floor(fq*N);for(let k=0;k<40;k+=4){const i=md(i0+k);if(!occ[i]&&good(i,4,.006)&&gantry(i,['TO THE MOON','HODL','WAGMI'][(ng+ti)%3])){ng++;break;}}}
+ /* 3. boards on both sides of the remaining straights */
+ const st=Math.max(2,Math.round(7.6/ds));for(let i=Math.round(60/ds),run=0;i<N-st*2&&nb<36;i+=st){if(occ[i]||!good(i,2,.0075)){run=0;continue;}if(run>=7){run=-3;continue;}if(run<0){run++;continue;}let ok=false;for(const sd of [1,-1])if(nb<36&&board(i,sd,nb))ok=true;if(ok){run++;occ[i]=1;}else run=0;}
+ /* 4. tyre stacks on the outside of the tight corners */
+ for(let i=0,n=0;i<N&&n<24;i+=Math.max(3,Math.round(11/ds))){if(Math.abs(S.kap[i])<.016||S.hz[i]>.3||S.spc[i]||occ[i])continue;const sg=Math.sign(S.kap[i]),f=fr(i,1),q=pt(f,0,-sg*(W+5.2));if(clr(q[0],q[1],i,12)<3)continue;for(let k=0;k<3;k++)cyl(cm,q[0],q[1],k*.78,1.25,1.25,.74,k%2?wht:[.85,.14,.14],6,k*.4);n++;}
+ trackDress.last={ns,ng,nb};return occ;}
 function buildTrack(ti){
  if(trk)freeTrack(trk);
  const def=defOf(ti),th=TH[def.th],S=spline(ti),N=S.N,rnd=mulberry(ti*977+5),W=RWID+3,E=i=>S.hz[i]>.6;
@@ -1446,7 +1493,8 @@ function buildTrack(ti){
    for(let k=0;k<18;k++){const a=k/18*6.2832,b=(k+1)/18*6.2832;tube(mesh,Q(a,1),Q(b,1),1,1,k%2?hc1:hc2,6);}
    for(const sd of [-1,1])tube(mesh,[cx+nx*R*sd,cy+ny*R*sd,0],[cx+nx*R*sd,cy+ny*R*sd,z],.7,.7,[.3,.3,.34],6);};
   for(const q of S.kks)if(!q.mega)hoop((q.i+3)%N,S.hb[q.i]+6.5);for(let i=0;i<N;i++)if(S.gap[i]&&!S.gap[(i+N-1)%N])hoop((i+4)%N,S.hb[i]+7);}
- const r3=mulberry(ti*131+17),ln=SPR[th.liner];for(let i=10,k=0;i<N-6&&!AR;i+=14,k++){if(Math.abs(S.kap[i])>.014||S.hz[i]>0)continue;const p=at(i,(k%2?1:-1)*(W+5));if(D3[th.liner])D3[th.liner](mesh,p.x,p.y,1,r3,th);else decor.push({x:p.x,y:p.y,z:0,spr:ln,ww:ln.ww});}
+ const DOCC=AR?new Uint8Array(N):trackDress(mesh,S,N,W,th,mons,scs,ti,save.gfx==='low');
+ const r3=mulberry(ti*131+17),ln=SPR[th.liner];for(let i=10,k=0;i<N-6&&!AR;i+=14,k++){if(Math.abs(S.kap[i])>.014||S.hz[i]>0||DOCC[i])continue;const p=at(i,(k%2?1:-1)*(W+5));if(D3[th.liner])D3[th.liner](mesh,p.x,p.y,1,r3,th);else decor.push({x:p.x,y:p.y,z:0,spr:ln,ww:ln.ww});}
  for(let k=0,n=0;k<1500&&n<155;k++){const x=20+rnd()*984,y=20+rnd()*984;let m=1e9;for(let i=0;i<N;i+=2){const dx=x-S.xs[i],dy=y-S.ys[i],d=dx*dx+dy*dy;if(d<m)m=d;}m=Math.sqrt(m);const nm=th.decor[(rnd()*th.decor.length)|0],sp=SPR[nm],sc=.85+rnd()*.55;const bg=BIG[nm],br=bg?bg[0]*sc:0;let ok=AR?!arenaIn(def,x,y,(def.open?-60:-16)-br):m>W+16+br&&m<W+125;for(const q of mons)if(Math.hypot(x-q.x,y-q.y)<q.r+10+br)ok=false;if(ok){if(D3[nm]){D3[nm](mesh,x,y,sc,r3,th);if(bg&&bg[1])mons.push({x,y,r:br*.8,h:30});}else decor.push({x,y,z:0,spr:sp,ww:sp.ww*sc});n++;}}
  const boxes=[];for(const f of [.1,.34,.62,.88]){const bi=free(Math.floor(f*N));for(const lat of [-18,-6,6,18])boxes.push(at(bi,lat));}
  const coins=[];for(let k=0;k<10;k++){const b=free(Math.floor((k+.5)/10*N)+8),lat=[-9,0,9][k%3];for(let m=0;m<5;m++)if(!S.spc[(b+m*3)%N])coins.push(at(b+m*3,lat));}
