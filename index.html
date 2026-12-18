@@ -108,15 +108,16 @@ body.city #pad #bi{position:absolute;right:0;bottom:78px;width:56px;height:56px;
 #btb{display:none;position:fixed;z-index:4;left:8px;top:52%;padding:7px 9px;border-radius:10px;border:2px solid #4ade80;background:rgba(6,33,15,.8);color:#4ade80;font:400 11px var(--fd)}body.city.beta #btb{display:block}.scr.on~#btb{display:none!important}
 #cbox{position:fixed;z-index:3;left:50%;top:27%;transform:translateX(-50%);display:none;width:min(300px,74vw);background:rgba(12,14,30,.9);border:2px solid #ffd23f;border-radius:14px;padding:8px 10px;color:#fff;text-align:center;font-size:13px;line-height:1.3}
 #cbox.on{display:block}.scr.on~#cbox{display:none!important}#cbox b{display:block;color:#ffd23f;font-size:15px;margin-bottom:2px}#cbox span{display:block;margin-bottom:7px}#cbox .btn{margin:0;padding:8px 10px;width:100%}
+@media (orientation:portrait){#pad .pg:last-child{position:relative}#pad #bi{position:absolute;right:0;bottom:78px}}
 </style>
 </head>
 <body>
 <div id="stage"><div id="view"><canvas id="cv" width="640" height="400"></canvas><canvas id="hud" width="640" height="400"></canvas></div></div>
 <div id="pzd"><button type="button" data-a="fs">⛶</button><button class="tg" type="button" data-a="auto">AUTO (O)</button><button type="button" class="cy" data-a="creset">↺ ROAD (R)</button><button type="button" class="cy" data-a="cexit">EXIT CITY</button><button type="button" data-a="pause">II (P)</button></div>
 <div id="pad">
-  <div class="pg"><button class="pb" type="button" data-k="l" aria-label="Left">◀</button><button class="pb" type="button" data-k="r" aria-label="Right">▶</button></div>
+  <div class="pg"><button class="pb" type="button" data-k="l" aria-label="Left">◀</button></div>
   <div class="mid"><button id="fsb" type="button" data-a="fs" aria-label="Fullscreen">⛶</button><button id="hnb" type="button" data-a="horn" aria-label="Horn">📣</button><button id="rsb" type="button" data-a="creset" aria-label="Back on the road">↺</button><button id="exb" type="button" data-a="cexit" aria-label="Leave Rotti City">✕</button><button id="au" class="tg" type="button" data-a="auto">AUTO</button><button id="pz" type="button" data-a="pause" aria-label="Pause">II</button></div>
-  <div class="pg"><button class="pb sm" type="button" data-k="b">BRAKE</button><button class="pb" type="button" data-k="i" id="bi">ITEM</button><button class="pb" type="button" data-k="g" id="bg">GAS</button></div>
+  <div class="pg"><button class="pb sm" type="button" data-k="b">BRAKE</button><button class="pb" type="button" data-k="i" id="bi">ITEM</button><button class="pb" type="button" data-k="g" id="bg">GAS</button><button class="pb" type="button" data-k="r" aria-label="Right">▶</button></div>
 </div>
 <div class="scr on" id="home"><div class="wrap">
   <h1 class="logo"><b>ROTTI</b><i>KART</i></h1>
@@ -2083,6 +2084,7 @@ function move(r,dt,steer,br,run){
  if(!run){locate(r);r.z=gz(r);return;}
  if(r.conf>0&&r.hum&&!r.fin&&!autoOf(r)&&!(r.pump>0||r.moon>0))steer=-steer;
  dt*=CCK;
+ const hs=r.hum&&!r.fin&&!autoOf(r)&&!(r.pump>0||r.moon>0);if(hs)r.sq=(r.sq||0)+(steer-(r.sq||0))*Math.min(1,dt*(steer===0||steer*(r.sq||0)<0?14:6.5));else r.sq=steer;const se=r.sq;
  const st=r.stats,N=trk.N;let sv=0,max=st.max*(r.hum?(r.fin?.85:(1+r.coins*.01)*(trk.arena&&autoOf(r)&&!BETA.on?.84:1)):r.skillNow)*(1+.08*Math.min(1,(r.dft||0)*1.4));
  if(r.boost>0)max=Math.max(max,st.max)*1.35;else if(r.off&&!(r.hodl>0))max*=st.off;
  if(r.slow>0)max*=.6;
@@ -2102,7 +2104,7 @@ function move(r,dt,steer,br,run){
    else if(r.ngas&&r.isP){r.sp=Math.max(0,r.sp-42*dt);r.boost=0;}
    else if(r.sp<max)r.sp=Math.min(max,r.sp+st.acc*(r.boost>0||r.pump>0||r.moon>0||r.bull>0?3:1)*dt);
    else r.sp+=(max-r.sp)*Math.min(1,(r.off&&r.boost<=0?10:4)*dt);
-   r.a+=steer*st.turn*(dk?1.9:1)*Math.min(1,r.sp/30)*dt;
+   r.a+=se*st.turn*(dk?1.9:1)*Math.min(1,r.sp/30)*dt;
   }
   let slip=wrap(r.a-r.va);if(slip>SM){slip=SM;r.a=r.va+SM;}else if(slip<-SM){slip=-SM;r.a=r.va-SM;}
   const lim=st.grip*(trk.slip?.42:1)*(r.pump>0||r.moon>0?2.6:r.slick>0?.22:1)*(dk?1.3:1)*(r.off&&r.boost<=0?.75:1)*(r.spin>0?.4:1)/Math.max(r.sp,30)*dt,dv=Math.max(-lim,Math.min(lim,slip));
@@ -2510,7 +2512,7 @@ document.querySelectorAll('.pb').forEach(b=>{const k=b.dataset.k;
  st.addEventListener('pointermove',e=>{const v=tp.get(e.pointerId);if(v){v.s=side(e);sync();}});
  for(const n of ['pointerup','pointercancel','pointerleave'])st.addEventListener(n,e=>{tp.delete(e.pointerId);sync();});}
 /* ---------- online: direct peer-to-peer rooms. Nothing is stored anywhere. ---------- */
-const NV=11,NMAX=8,NPRE='rottikart-r1-',NABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',NS={code:'',msg:''},BC=/[?&]bc=(\d+)/.exec(location.search);
+const NV=12,NMAX=8,NPRE='rottikart-r1-',NABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',NS={code:'',msg:''},BC=/[?&]bc=(\d+)/.exec(location.search);
 /* loopback transport between two tabs, used only by automated tests (?bc=latency) */
 class FakeConn{constructor(p,id){this.p=p;this.peer=id;this.h={};this.open=false;}on(e,f){this.h[e]=f;return this;}emit(e,a){if(e==='open')this.open=true;if(e==='close'){if(!this.open)return;this.open=false;}if(this.h[e])this.h[e](a);}
  send(d){if(this.open)this.p.ch.postMessage({to:this.peer,from:this.p.id,k:'d',d});}close(){if(this.open){this.p.ch.postMessage({to:this.peer,from:this.p.id,k:'x'});this.emit('close');}}}
@@ -2639,7 +2641,7 @@ function netCStep(dt){const N=NET,R=race,me=player,s=N.ss,predOk=()=>R.state!=='
   if(N.slow){netCSlow(N.slow);N.slow=null;}
   const w={spin:me.spin,coins:me.coins,roul:me.roul,fin:me.fin,dead:me.dead,dft:me.dft||0},ox=me.x,oy=me.y,oz=me.z,oa=me.a;
   meSet(me,s.m,false);
-  if(predOk()){meSet(me,s.m,true);N.pend=N.pred?N.pend.filter(p=>p.q>s.k):[];QUIET=true;const sv0=me.stv;for(const p of N.pend){me.dk=p.k;predMove(me,p.dt,p.s,p.b);}me.stv=sv0;QUIET=false;
+  if(predOk()){meSet(me,s.m,true);N.pend=N.pred?N.pend.filter(p=>p.q>s.k):[];QUIET=true;const sv0=me.stv,sq0=me.sq;for(const p of N.pend){me.dk=p.k;predMove(me,p.dt,p.s,p.b);}me.stv=sv0;me.sq=sq0;QUIET=false;
    {const d=Math.hypot(ox-me.x,oy-me.y);N.eN=(N.eN||0)+1;N.eS=(N.eS||0)+d;N.eM=Math.max(N.eM||0,d);}N.ex+=ox-me.x;N.ey+=oy-me.y;N.ez+=oz-me.z;N.ea+=wrap(oa-me.a);if(Math.hypot(N.ex,N.ey)>45||Math.abs(N.ez)>14)N.ex=N.ey=N.ez=N.ea=0;N.pred=true;}
   if(w.dft>1.2&&me.dft<.3&&me.boost>.5){beep(520,.3,'sawtooth',.05,520);banner('SLIPSTREAM!',1);}
   if(me.spin>0&&w.spin<=0)beep(200,.5,'sawtooth',.07,-150);if(me.coins>w.coins)beep(1300,.08,'square',.04,500);if(me.roul>0&&w.roul<=0)beep(600,.1);
