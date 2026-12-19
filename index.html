@@ -2517,10 +2517,10 @@ const NV=12,NMAX=8,NPRE='rottikart-r1-',NABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',
 class FakeConn{constructor(p,id){this.p=p;this.peer=id;this.h={};this.open=false;}on(e,f){this.h[e]=f;return this;}emit(e,a){if(e==='open')this.open=true;if(e==='close'){if(!this.open)return;this.open=false;}if(this.h[e])this.h[e](a);}
  send(d){if(this.open)this.p.ch.postMessage({to:this.peer,from:this.p.id,k:'d',d});}close(){if(this.open){this.p.ch.postMessage({to:this.peer,from:this.p.id,k:'x'});this.emit('close');}}}
 class FakePeer{constructor(id){this.id=id||'c'+Math.random().toString(36).slice(2,9);this.h={};this.cs={};this.ch=new BroadcastChannel('rkfake');const lat=+BC[1];
-  this.ch.onmessage=e=>{const m=e.data;if(m.to!==this.id)return;let c=this.cs[m.from];
+  this.ch.onmessage=e=>{const m=e.data;if(m.k==='who'){if(m.id===this.id&&!this.probe)this.ch.postMessage({k:'taken',to:m.from});return;}if(m.k==='taken'){if(m.to===this.probe)this.taken=true;return;}if(m.to!==this.id)return;let c=this.cs[m.from];
    if(m.k==='conn'){c=this.cs[m.from]=new FakeConn(this,m.from);this.emit('connection',c);this.ch.postMessage({to:m.from,from:this.id,k:'ok'});setTimeout(()=>c.emit('open'),5);}
    else if(!c)return;else if(m.k==='ok')c.emit('open');else if(m.k==='d')setTimeout(()=>{if(c.open)c.emit('data',m.d);},lat*(.75+Math.random()*.5));else if(m.k==='x'){c.emit('close');delete this.cs[m.from];}};
-  setTimeout(()=>this.emit('open',this.id),20);}
+  if(id){this.probe='q'+Math.random().toString(36).slice(2,9);this.ch.postMessage({k:'who',id,from:this.probe});setTimeout(()=>{const t=this.taken;this.probe=null;if(t)this.emit('error',{type:'unavailable-id'});else this.emit('open',this.id);},150);}else setTimeout(()=>this.emit('open',this.id),20);}
  on(e,f){this.h[e]=f;return this;}emit(e,a){if(this.h[e])this.h[e](a);}
  connect(id){const c=this.cs[id]=new FakeConn(this,id);this.ch.postMessage({to:id,from:this.id,k:'conn'});return c;}
  reconnect(){}destroy(){this.destroyed=true;for(const k in this.cs)this.cs[k].close();this.ch.close();}}
@@ -2541,12 +2541,12 @@ function netBeat(N){if(NET!==N)return;const now=performance.now();
 function netSend(o){try{if(NET&&NET.c&&NET.c.open)NET.c.send(o);}catch(e){}}
 function netSendMe(y){if(!NET)return;if(NET.role==='h')netLobSync();else netSend({y:y||'me',v:NV,n:save.name||'Rotti',s:cleanSel(save.sel)});}
 /* --- host --- */
-function netHost(){if(NET)return;NS.msg='';const N=NET={role:'h',ready:false,pid:0,cl:new Map(),np:1,code:'',lob:{ty:'race',ti:0,cc:'100',busy:false,pl:[]},lv:0,rid:0,sq:0,acc:0,bid:0};N.iv=setInterval(()=>netBeat(N),2000);wake(true);netUI();
- loadPeer().then(P=>{if(NET!==N)return;const mk=tries=>{let code='';for(let k=0;k<5;k++)code+=NABC[Math.random()*32|0];const p=N.peer=new P(NPRE+code,{debug:0});
+function netHost(fixed){if(NET)return;NS.msg='';fixed=netCode(fixed);const N=NET={role:'h',ready:false,pid:0,cl:new Map(),np:1,code:'',lob:{ty:'race',ti:0,cc:'100',busy:false,pl:[]},lv:0,rid:0,sq:0,acc:0,bid:0};N.iv=setInterval(()=>netBeat(N),2000);wake(true);netUI();
+ loadPeer().then(P=>{if(NET!==N)return;const mk=tries=>{let code='';if(fixed)code=fixed;else for(let k=0;k<5;k++)code+=NABC[Math.random()*32|0];const p=N.peer=new P(NPRE+code,{debug:0});
    p.on('open',()=>{if(NET!==N)return;N.code=code;N.ready=true;netLobSync();});
    p.on('connection',c=>netAccept(N,c));
    p.on('disconnected',()=>{if(NET===N&&!p.destroyed)try{p.reconnect();}catch(e){}});
-   p.on('error',e=>{if(NET!==N||N.ready)return;if(e&&e.type==='unavailable-id'&&tries<4){try{p.destroy();}catch(_){}mk(tries+1);}else netFail(netErr(e));});};mk(0);
+   p.on('error',e=>{if(NET!==N||N.ready)return;if(e&&e.type==='unavailable-id'&&fixed){netLeave();netJoin(fixed);return;}/* room code from a Telegram link already hosted: join it */if(e&&e.type==='unavailable-id'&&tries<4){try{p.destroy();}catch(_){}mk(tries+1);}else netFail(netErr(e));});};mk(0);
  }).catch(()=>{if(NET===N)netFail('Could not load the network library. Check your connection.');});
  setTimeout(()=>{if(NET===N&&!N.ready)netFail(netErr());},15000);}
 function netAccept(N,c){if(NET!==N){try{c.close();}catch(e){}return;}
@@ -2597,6 +2597,11 @@ function netResults(order){music('menu');if(engG)engG.gain.value=0;const R=race,
   (host?'<button class="btn go" type="button" data-a="nlob">Back to room</button>':'<p class="note">Waiting for the host…</p>');
  save.coins+=earned;persist();$('#over').innerHTML='<div class="wrap">'+body+'<button class="btn" type="button" data-a="home">Leave room</button></div>';showScr('over');}
 /* --- guest --- */
+/* Room code from a Telegram link (t.me/<bot>/<app>?startapp=ABCDE) or ?room=ABCDE: the first player to open it hosts the room, the others join it. */
+function netCode(c){c=String(c||'').toUpperCase().replace(/^RACE[_-]?/,'').replace(/[^A-Z0-9]/g,'');return c.length===5&&[...c].every(x=>NABC.includes(x))?c:'';}
+function netLinkCode(){try{const q=new URLSearchParams(location.search),h=new URLSearchParams(String(location.hash).replace(/^#/,''));
+ return netCode(q.get('tgWebAppStartParam')||h.get('tgWebAppStartParam')||q.get('startapp')||q.get('room')||(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initDataUnsafe&&Telegram.WebApp.initDataUnsafe.start_param)||'');}catch(e){return '';}}
+setTimeout(()=>{const c=netLinkCode();if(c&&!NET&&!race){toast('Joining race room '+c+'…');netHost(c);}},1500);
 function netJoin(code){if(NET)return;code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);NS.code=code;if(code.length<5){NS.msg='Enter the 5-character room code.';netUI();return;}NS.msg='';
  const N=NET={role:'c',ready:false,pid:0,code,lob:null,lv:0,rid:0,last:performance.now()};N.iv=setInterval(()=>netBeat(N),2000);wake(true);netUI();
  loadPeer().then(P=>{if(NET!==N)return;const p=N.peer=new P(undefined,{debug:0});
