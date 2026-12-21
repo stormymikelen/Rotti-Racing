@@ -2149,7 +2149,8 @@ function move(r,dt,steer,br,run){
   if(r.rev>0&&!r.air){const ox=r.x,oy=r.y;r.sp=0;r.drift=0;r.boost=0;r.a-=steer*st.turn*.85*Math.min(1,r.rev/22)*dt;r.va=r.a;r.slip=0;r.x-=Math.cos(r.a)*r.rev*dt;r.y-=Math.sin(r.a)*r.rev*dt;locate(r);
    for(const m of trk.mons){const dx=r.x-m.x,dy=r.y-m.y,d=Math.hypot(dx,dy);if(d<m.r+2.5&&d>.01&&r.z<m.h){const k=(m.r+2.5-d)/d;r.x+=dx*k;r.y+=dy*k;r.rev*=Math.pow(.2,dt);}}
    const x1=r.x,y1=r.y;arenaZ(r,dt,ox,oy);if(r.x!==x1||r.y!==y1)r.rev*=Math.pow(.05,dt);r.wdk=false;return;}}
- const dk=!!r.dk&&steer!==0&&r.sp>30&&r.spin<=0&&!r.air,SM=dk?1.15:.85;
+ if(!r.dk||r.sp<=24||r.spin>0)r.dlk=0;else if(!r.dlk&&steer!==0&&!r.air&&r.sp>30)r.dlk=steer>0?1:-1;
+ const dk=!!r.dk&&!!r.dlk&&r.spin<=0&&!r.air,SM=dk?1.15:.42;if(!dk)r.dsa=0;
  if(!r.air){
   if(r.spin>0)r.sp*=Math.pow(.15,dt);
   else{
@@ -2157,12 +2158,13 @@ function move(r,dt,steer,br,run){
    else if(r.ngas&&r.isP){r.sp=Math.max(0,r.sp-42*dt);r.boost=0;}
    else if(r.sp<max)r.sp=Math.min(max,r.sp+st.acc*(r.boost>0||r.pump>0||r.moon>0||r.bull>0?3:1)*dt);
    else r.sp+=(max-r.sp)*Math.min(1,(r.off&&r.boost<=0?10:4)*dt);
-   r.a+=se*st.turn*(dk?1.9:1)*Math.min(1,r.sp/30)*dt;
+   if(dk){const x=Math.max(-1,Math.min(1,r.dlk*se));if(!r.dsa)r.dsa=Math.min(.55,Math.abs(wrap(r.a-r.va)));r.dsa+=(.55-r.dsa)*Math.min(1,dt*5);r.va+=r.dlk*st.turn*(.72+.6*x)*Math.min(1,r.sp/30)*(trk.slip?.75:r.slick>0?.6:1)*dt;r.a=r.va+r.dlk*r.dsa;}
+   else r.a+=se*st.turn*Math.min(1,r.sp/30)*dt;
   }
   let slip=wrap(r.a-r.va);if(slip>SM){slip=SM;r.a=r.va+SM;}else if(slip<-SM){slip=-SM;r.a=r.va-SM;}
-  const lim=st.grip*(trk.slip?.42:1)*(r.pump>0||r.moon>0?2.6:r.slick>0?.22:1)*(dk?1.3:1)*(r.off&&r.boost<=0?.75:1)*(r.spin>0?.4:1)/Math.max(r.sp,30)*dt,dv=Math.max(-lim,Math.min(lim,slip));
+  const lim=st.grip*(trk.slip?.42:1)*(r.pump>0||r.moon>0?2.6:r.slick>0?.22:1)*(dk?0:1.2)*(trk.arena?1:1+1.5*Math.max(0,Math.min(.2,trk.bank[r.idx]*Math.sign(slip))))*(r.off&&r.boost<=0?.75:1)*(r.spin>0?.4:1)/Math.max(r.sp,30)*dt,dv=Math.max(-lim,Math.min(lim,slip));
   r.va+=dv;r.slip=slip-dv;const as=Math.abs(r.slip);
-  r.sp-=r.sp*as*(dk?.12:.9)*dt;if(dk)r.dkDir=steer;
+  r.sp-=r.sp*as*(dk?.12:1.6)*dt;if(dk)r.dkDir=r.dlk;
   const i=r.idx,sl=(trk.hb[i]-trk.hb[(i+N-1)%N])/STEP*(Math.cos(r.va)*trk.tx[i]+Math.sin(r.va)*trk.ty[i]);
   r.sp=Math.max(0,r.sp-sl*50*dt);sv=sl*r.sp;
   if(dk)r.drift+=dt;
@@ -2362,7 +2364,7 @@ function gpPoll(ts){let g=null;try{const L=navigator.getGamepads?navigator.getGa
  if(!GP.on){GP.on=true;GP.p=[];toast('Controller connected');}
  const B=i=>{const b=g.buttons[i];return !!b&&(b.pressed||b.value>.35);},hit=i=>B(i)&&!GP.p[i],ax=g.axes[0]||0,ay=g.axes[1]||0;
  const play=race&&!paused&&race.state!=='over'&&race.state!=='replay';
- if(play){gpFocus(null);let v=Math.abs(ax)>.16?Math.sign(ax)*Math.min(1,(Math.abs(ax)-.16)/.66):0;if(B(14))v=-1;if(B(15))v=1;GP.s=Math.round(v*5)/5;
+ if(play){gpFocus(null);let v=Math.abs(ax)>.16?Math.sign(ax)*Math.min(1,(Math.abs(ax)-.16)/.66):0;v=Math.sign(v)*Math.pow(Math.abs(v),1.45);if(B(14))v=-1;if(B(15))v=1;GP.s=Math.round(v*10)/10;
   keys.pg=B(7)||B(12);keys.pb=B(6)||B(13)||B(1);keys.pk=B(5)||B(2);
   if(hit(0)||hit(4))gpKey('Enter');if(hit(9))gpKey('p');if(hit(3)){if(race.city)act('creset');else gpKey('o');}}
  else{GP.s=0;keys.pg=keys.pb=keys.pk=false;
@@ -2594,7 +2596,7 @@ document.querySelectorAll('.pb').forEach(b=>{const k=b.dataset.k;
  st.addEventListener('pointermove',e=>{const v=tp.get(e.pointerId);if(v){v.s=side(e);sync();}});
  for(const n of ['pointerup','pointercancel','pointerleave'])st.addEventListener(n,e=>{tp.delete(e.pointerId);sync();});}
 /* ---------- online: direct peer-to-peer rooms. Nothing is stored anywhere. ---------- */
-const NV=15,NMAX=8,NPRE='rottikart-r1-',NABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',NS={code:'',msg:''},BC=/[?&]bc=(\d+)/.exec(location.search);
+const NV=17,NMAX=8,NPRE='rottikart-r1-',NABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',NS={code:'',msg:''},BC=/[?&]bc=(\d+)/.exec(location.search);
 /* loopback transport between two tabs, used only by automated tests (?bc=latency) */
 class FakeConn{constructor(p,id){this.p=p;this.peer=id;this.h={};this.open=false;}on(e,f){this.h[e]=f;return this;}emit(e,a){if(e==='open')this.open=true;if(e==='close'){if(!this.open)return;this.open=false;}if(this.h[e])this.h[e](a);}
  send(d){if(this.open)this.p.ch.postMessage({to:this.peer,from:this.p.id,k:'d',d});}close(){if(this.open){this.p.ch.postMessage({to:this.peer,from:this.p.id,k:'x'});this.emit('close');}}}
