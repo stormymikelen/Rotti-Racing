@@ -352,7 +352,7 @@ const TH={
  moon:{ramp:'#22d3ee',g1:'#9ca3af',g2:'#8f96a3',road:'#4b5563',c1:'#ffd23f',c2:'#111827',sky:['#020617','#0f172a'],back:'stars',bc:'#6b7280',decor:['flag','crystal','rock','rocket','bbMoon','rig','crater','crater','dish','lander','dome'],liner:'beacon',out:'#020617',
   blobs:[{c:'#7b8290',rim:'#c3c8d1',n:46,r:[8,30]}],dots:['#d1d5db','#6b7280']}};
 
-const RWID=27,STEP=4,LAPS=3,WORLD=1024,HOR=62,BW=1068,RW=320,RH=200,GRIP0=135;
+const RWID=32,STEP=4,LAPS=3,WORLD=1024,HOR=62,BW=1068,RW=320,RH=200,GRIP0=135;
 function arc(cx,cy,r,a0,a1,z0,z1){const n=Math.max(2,Math.round(Math.abs(a1-a0)/30)),o=[];for(let i=0;i<=n;i++){const f=i/n,a=(a0+(a1-a0)*f)*Math.PI/180;o.push([cx+r*Math.cos(a),cy+r*Math.sin(a),(z0||0)+((z1||0)-(z0||0))*f]);}return o;}
 const TRACKS=[
  {n:'Genesis Park',th:'park',loops:[[590,870]],sc:[[300,692,322,868]],mon:[{t:'coin',x:480,y:330,a:1.57}],
@@ -2155,7 +2155,9 @@ function move(r,dt,steer,br,run){
   if(r.rev>0&&!r.air){const ox=r.x,oy=r.y;r.sp=0;r.drift=0;r.boost=0;r.a-=steer*st.turn*.85*Math.min(1,r.rev/22)*dt;r.va=r.a;r.slip=0;r.x-=Math.cos(r.a)*r.rev*dt;r.y-=Math.sin(r.a)*r.rev*dt;locate(r);
    for(const m of trk.mons){const dx=r.x-m.x,dy=r.y-m.y,d=Math.hypot(dx,dy);if(d<m.r+2.5&&d>.01&&r.z<m.h){const k=(m.r+2.5-d)/d;r.x+=dx*k;r.y+=dy*k;r.rev*=Math.pow(.2,dt);}}
    const x1=r.x,y1=r.y;arenaZ(r,dt,ox,oy);if(r.x!==x1||r.y!==y1)r.rev*=Math.pow(.05,dt);r.wdk=false;return;}}
- if(!r.dk||r.sp<=24||r.spin>0)r.dlk=0;else if(!r.dlk&&steer!==0&&!r.air&&r.sp>30)r.dlk=steer>0?1:-1;
+ r.hopT=Math.max(0,(r.hopT||0)-dt);
+ if(r.hum&&!r.fin){if(r.dk&&!r.dlk&&!r.air&&r.sp>30&&r.spin<=0&&steer===0)r.cj=(r.cj||0)+dt;else{if(!r.dk&&r.cj>.4&&!r.air&&r.spin<=0&&!r.inLoop){r.air=true;r.vz=13+Math.min(5,r.cj*4);r.z+=.3;r.boost=Math.max(r.boost,.35+Math.min(.45,r.cj*.3));if(r.isP&&!QUIET)beep(520,.14,'square',.05,380);}r.cj=0;}}
+ if(!r.dk||r.sp<=24||r.spin>0)r.dlk=0;else if(!r.dlk&&steer!==0&&!r.air&&r.sp>30){r.dlk=steer>0?1:-1;r.hopT=.2;}
  const dk=!!r.dk&&!!r.dlk&&r.spin<=0&&!r.air,SM=dk?1.15:.42;if(!dk)r.dsa=0;
  if(!r.air){
   if(r.spin>0)r.sp*=Math.pow(.15,dt);
@@ -2276,7 +2278,7 @@ function world(VP,e,fx,fy,va,mirror){
  if(sn){gl.bindBuffer(gl.ARRAY_BUFFER,sbuf.b);gl.bufferData(gl.ARRAY_BUFFER,sv.subarray(0,sn),gl.DYNAMIC_DRAW);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);ALPHA=.36;drawT(sbuf,VP,trk.atlas,0,sn/5);ALPHA=1;gl.disable(gl.BLEND);gl.depthMask(true);}
  for(const r of racers){if(r.dead||(mirror&&r===camT))continue;const d=(r.rx-e[0])*fx+(r.ry-e[1])*fy;if(d<-8||d>(mirror?350:900))continue;if(r.inv>0&&r.spin<=0&&Math.floor(R.t*14)%2)continue;
   const gh=r.ghostT>0;if(gh){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);ALPHA=.38;}
-  drawKart3(r.ro.model,VP,r.rx,r.ry,r.rz+(r.moon>0?4.5*Math.min(1,r.moon*2,(3-r.moon)*4):0),(r.inLoop?r.ya:r.a)+(r.spin>0&&!r.inLoop?(1.1-r.spin)*13:0),r.pit||0,(r.roll||0)-(r.ro.model.lean&&!r.inLoop?(r.stv||0)*.42*Math.min(1,r.sp/50):0),r.wrot||0,(r.stv||0)*.4,r.inLoop?r.ly+(r.spin>0?(1.1-r.spin)*13:0):0,KSZ*(r.big>0?1.7*Math.min(1,r.big*2):r.tiny>0?.55:1),animOf(r,performance.now()/1000),hi?r.kpc||(r.kpc={}):null);if(gh){ALPHA=1;gl.disable(gl.BLEND);}}
+  drawKart3(r.ro.model,VP,r.rx,r.ry,r.rz+(r.hopT>0?Math.sin(Math.PI*(1-r.hopT/.2))*1.05:0)-(r.cj>0?Math.min(.28,r.cj*.5):0)+(r.moon>0?4.5*Math.min(1,r.moon*2,(3-r.moon)*4):0),(r.inLoop?r.ya:r.a)+(r.spin>0&&!r.inLoop?(1.1-r.spin)*13:0),r.pit||0,(r.roll||0)-(r.ro.model.lean&&!r.inLoop?(r.stv||0)*.42*Math.min(1,r.sp/50):0)+(!r.ro.model.lean&&!r.inLoop&&!r.air?((r.stv||0)*.1+(r.dlk||0)*.12)*Math.min(1,r.sp/50):0),r.wrot||0,(r.stv||0)*.4,r.inLoop?r.ly+(r.spin>0?(1.1-r.spin)*13:0):0,KSZ*(r.big>0?1.7*Math.min(1,r.big*2):r.tiny>0?.55:1),animOf(r,performance.now()/1000),hi?r.kpc||(r.kpc={}):null);if(gh){ALPHA=1;gl.disable(gl.BLEND);}}
  gl.depthMask(false);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-2,-2);drawM(trk.dec,VP);gl.disable(gl.POLYGON_OFFSET_FILL);gl.depthMask(true);
  sn=0;sRx=-fy;sRy=fx;
  const vis=(x,y)=>{const d=(x-e[0])*fx+(y-e[1])*fy;return d>1&&d<(mirror?350:900);};
@@ -2602,7 +2604,7 @@ document.querySelectorAll('.pb').forEach(b=>{const k=b.dataset.k;
  st.addEventListener('pointermove',e=>{const v=tp.get(e.pointerId);if(v){v.s=side(e);sync();}});
  for(const n of ['pointerup','pointercancel','pointerleave'])st.addEventListener(n,e=>{tp.delete(e.pointerId);sync();});}
 /* ---------- online: direct peer-to-peer rooms. Nothing is stored anywhere. ---------- */
-const NV=18,NMAX=8,NPRE='rottikart-r1-',NABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',NS={code:'',msg:''},BC=/[?&]bc=(\d+)/.exec(location.search);
+const NV=19,NMAX=8,NPRE='rottikart-r1-',NABC='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',NS={code:'',msg:''},BC=/[?&]bc=(\d+)/.exec(location.search);
 /* loopback transport between two tabs, used only by automated tests (?bc=latency) */
 class FakeConn{constructor(p,id){this.p=p;this.peer=id;this.h={};this.open=false;}on(e,f){this.h[e]=f;return this;}emit(e,a){if(e==='open')this.open=true;if(e==='close'){if(!this.open)return;this.open=false;}if(this.h[e])this.h[e](a);}
  send(d){if(this.open)this.p.ch.postMessage({to:this.peer,from:this.p.id,k:'d',d});}close(){if(this.open){this.p.ch.postMessage({to:this.peer,from:this.p.id,k:'x'});this.emit('close');}}}
